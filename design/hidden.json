@@ -545,6 +545,27 @@
       "threshold": 1,
       "hidden": true,
       "description": "外面的陽光是真的，不會刷出感染者。歡迎回到庇護所。\n距離上次有紀錄的離線時間超過 14 天後重新登入。"
+    },
+    {
+      "title": "只要出問題，C4都能搞定。",
+      "event": "c4_zombie_kill",
+      "threshold": 10,
+      "hidden": true,
+      "description": "如果爆炸不能解決問題，那麼問題可能還沒被炸乾淨。\n使用 C4 黏著炸藥，累計以爆炸傷害擊殺 10 隻殭屍。"
+    },
+    {
+      "title": "3時12分",
+      "event": "three_twelve",
+      "threshold": 1,
+      "hidden": true,
+      "description": "這麼晚了還不睡，罰你去聽 https://youtu.be/LYFciXBcXIQ?si=1a0qGr5T4eZBCfVY 。"
+    },
+    {
+      "title": "恐懼來自於火力不足",
+      "event": "rocket_zombie_kill",
+      "threshold": 10,
+      "hidden": true,
+      "description": "殭屍原本想包圍你，現在只剩下想不起自己在哪裡。\n使用火箭筒類武器（TaCZ 的 RPG 分類），累計以直接命中或爆炸傷害擊殺 10 隻殭屍。"
     }
   ]
 }

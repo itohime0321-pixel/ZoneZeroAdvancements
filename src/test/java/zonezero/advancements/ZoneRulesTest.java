@@ -112,6 +112,29 @@ public final class ZoneRulesTest {
                 || ZoneRules.returnAfterFortnight(last,last+ZoneRules.FORTNIGHT_MILLIS)
                 || !ZoneRules.returnAfterFortnight(last,last+ZoneRules.FORTNIGHT_MILLIS+1))
             throw new AssertionError("verified last logout and strict 14-day threshold");
+        if (!ZoneRules.isC4Item("lrtactical:throwable","lrtactical:c4")
+                || ZoneRules.isC4Item("lrtactical:throwable","lrtactical:m67")
+                || ZoneRules.isC4Item("lrtactical:throwable","lrtactical:rgn")
+                || ZoneRules.isC4Item("lrtactical:throwable","other:c4")
+                || ZoneRules.isC4Item("minecraft:tnt","lrtactical:c4")
+                || ZoneRules.isC4Item("lrtactical:throwable","")
+                || ZoneRules.isC4Item("lrtactical:throwable",null)
+                || ZoneRules.isC4Item(null,"lrtactical:c4"))
+            throw new AssertionError("C4 item identity and false positives");
+        System.out.println("PASS: exact LRTactical C4 subtype, no generic throwables or TNT.");
+        if (ZoneRules.isThreeTwelve(java.time.Instant.parse("2026-12-04T19:11:59Z"))
+                || !ZoneRules.isThreeTwelve(java.time.Instant.parse("2026-12-04T19:12:00Z"))
+                || !ZoneRules.isThreeTwelve(java.time.Instant.parse("2026-12-04T19:12:59.999Z"))
+                || ZoneRules.isThreeTwelve(java.time.Instant.parse("2026-12-04T19:13:00Z"))
+                || ZoneRules.isThreeTwelve(java.time.Instant.parse("2026-12-05T07:12:00Z")))
+            throw new AssertionError("3:12 Taipei AM only and minute boundaries");
+        if (!ZoneRules.isRocketCategory("rpg") || ZoneRules.isRocketCategory("rifle")
+                || ZoneRules.isRocketCategory("shotgun") || ZoneRules.isRocketCategory("sniper")
+                || ZoneRules.isRocketCategory("smg") || ZoneRules.isRocketCategory("pistol")
+                || ZoneRules.isRocketCategory("mg") || ZoneRules.isRocketCategory(null))
+            throw new AssertionError("only the server-defined RPG weapon category");
+        System.out.println("PASS: RPG weapon category only, even if other guns have explosive ammo.");
+        System.out.println("PASS: real Taipei 03:12 AM, entire minute, independent of OS timezone.");
         System.out.println("PASS: phantom window, active-session AFK and exact offline return boundaries.");
         System.out.println("PASS: seven radial boundaries and historical counter merges and Faker boundaries, full moon nights and rolling bursts, confirmed headshots and completed rescues, empty-hand concrete breaks and arrow distance");
     }

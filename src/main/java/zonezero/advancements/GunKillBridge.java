@@ -16,7 +16,7 @@ import java.util.WeakHashMap;
 
 /** Both verified TaCZ 1.1.8 and 1.2.0 expose this public event. No dependency on the vendor JAR. */
 final class GunKillBridge {
-    private static Method headShot,attacker,killed,side,damageSource;
+    private static Method headShot,attacker,killed,side,damageSource,bullet;
     private static Object nonArmor,armor;
     private static boolean enabled,warned;
     private record DeathMark(UUID player,WeakReference<DamageSource> source,long tick) {}
@@ -29,6 +29,8 @@ final class GunKillBridge {
             Class<? extends Event> type=Class.forName("com.tacz.guns.api.event.common.EntityKillByGunEvent",false,loader).asSubclass(Event.class);
             Class<?> part=Class.forName("com.tacz.guns.api.event.common.GunDamageSourcePart",false,loader);
             headShot=type.getMethod("isHeadShot");
+            // Older vendor builds without getBullet still retain their existing headshot bridge.
+            try { bullet=type.getMethod("getBullet"); } catch (NoSuchMethodException ignored) {}
             attacker=type.getMethod("getAttacker");
             killed=type.getMethod("getKilledEntity");
             side=type.getMethod("getLogicalSide");
@@ -79,6 +81,9 @@ final class GunKillBridge {
                 ZoneZeroAdvancements.confirmedGunKill(player,victim,actual);
                 if (Boolean.TRUE.equals(headShot.invoke(event)))
                     ZoneZeroAdvancements.recordExternal(player,"gun_headshot_kill");
+                if (bullet!=null && actual.getDirectEntity()==player
+                        && bullet.invoke(event) instanceof net.minecraft.world.entity.Entity originalBullet)
+                    ZoneZeroAdvancements.confirmedPlayerDirectRocketKill(player,victim,actual,originalBullet);
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             if (!warned) {

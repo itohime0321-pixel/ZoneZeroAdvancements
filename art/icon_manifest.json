@@ -926,5 +926,17 @@
   "hidden/return_after_fortnight/1": {
     "model_data": 772231,
     "texture": "art/icons/hidden/return_after_fortnight/1.png"
+  },
+  "hidden/c4_zombie_kill/10": {
+    "model_data": 772232,
+    "texture": "art/icons/hidden/c4_zombie_kill/10.png"
+  },
+  "hidden/three_twelve/1": {
+    "model_data": 772233,
+    "texture": "art/icons/hidden/three_twelve/1.png"
+  },
+  "hidden/rocket_zombie_kill/10": {
+    "model_data": 772234,
+    "texture": "art/icons/hidden/rocket_zombie_kill/10.png"
   }
 }

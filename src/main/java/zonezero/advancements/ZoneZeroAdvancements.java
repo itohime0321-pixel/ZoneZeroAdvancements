@@ -8,6 +8,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -73,6 +74,7 @@ public final class ZoneZeroAdvancements {
     private static final Map<UUID,Long> SESSIONS=new HashMap<>();
     private static final Map<UUID,ArrayDeque<Long>> PHANTOM_BURSTS=new HashMap<>();
     private static final Map<UUID,ZoneRules.ActiveSession> ACTIVE_SESSIONS=new HashMap<>();
+    private static final String THREE_TWELVE_URL="https://youtu.be/LYFciXBcXIQ?si=1a0qGr5T4eZBCfVY";
     private static final String LAST_LOGOUT="last_logout_ms";
     private static long afkMillis=ZoneRules.DEFAULT_AFK_MILLIS;
     private static final Map<UUID,Pair> LAST_KILLS=new HashMap<>(), LAST_DEATHS=new HashMap<>();
@@ -116,10 +118,23 @@ public final class ZoneZeroAdvancements {
     /** Vanilla-style green bracketed title; white description, one naturally wrapped entry. */
     public static MutableComponent formatAnnouncement(Component playerName, DisplayInfo display) {
         String description=display.getDescription().getString().replace("\r","").replace("\n"," ");
+        MutableComponent detail=Component.literal("。"+description).withStyle(ChatFormatting.WHITE);
+        // Keep the old announcement structure; only this one explicit link
+        // receives OPEN_URL styling. The advancement screen keeps literal text.
+        if (display.getTitle().getString().equals("3時12分")) {
+            int link=description.indexOf(THREE_TWELVE_URL);
+            if (link>=0) {
+                detail=Component.literal("。"+description.substring(0,link)).withStyle(ChatFormatting.WHITE)
+                    .append(Component.literal(THREE_TWELVE_URL).withStyle(style->style
+                        .withColor(ChatFormatting.WHITE).withUnderlined(true)
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL,THREE_TWELVE_URL))))
+                    .append(Component.literal(description.substring(link+THREE_TWELVE_URL.length())).withStyle(ChatFormatting.WHITE));
+            }
+        }
         return Component.empty().append(playerName)
             .append(Component.literal(" 已完成進度 ").withStyle(ChatFormatting.WHITE))
             .append(Component.literal("["+display.getTitle().getString()+"]").withStyle(ChatFormatting.GREEN))
-            .append(Component.literal("。"+description).withStyle(ChatFormatting.WHITE));
+            .append(detail);
     }
     /** Strictly opt-in isolated CI: exercise vanilla formatter and bridge-visible flag. */
     private static void verifyChatAnnouncements(net.minecraft.server.MinecraftServer server) {
@@ -140,6 +155,18 @@ public final class ZoneZeroAdvancements {
                 || segments.get(3).getStyle().getColor().getValue()!=0xffffff)
             throw new IllegalStateException("Achievement chat prefix/title/description colors differ from white/green/white");
         LogUtils.getLogger().info("ZoneZero test: verified white prefix, green bracketed title, white description.");
+        var time=Objects.requireNonNull(manager.get(id("hidden/three_twelve/1")));
+        var timeDisplay=time.value().display().orElseThrow();
+        var timeAnnouncement=timeDisplay.getType().createAnnouncement(time,fake);
+        var timeDetail=timeAnnouncement.getSiblings().get(3);
+        if (timeDisplay.getDescription().getString().contains("\n")
+                || !timeDetail.getString().contains(THREE_TWELVE_URL)
+                || timeDetail.getSiblings().stream().noneMatch(c->
+                    c.getString().equals(THREE_TWELVE_URL) && c.getStyle().getClickEvent()!=null
+                    && c.getStyle().getClickEvent().getAction()==ClickEvent.Action.OPEN_URL
+                    && c.getStyle().getClickEvent().getValue().equals(THREE_TWELVE_URL)))
+            throw new IllegalStateException("3:12 description must omit the condition and retain the clickable URL");
+        LogUtils.getLogger().info("ZoneZero test: verified secret 3:12 description and clickable URL.");
         var root=Objects.requireNonNull(manager.get(id("root")));
         var unrelated=Objects.requireNonNull(manager.get(ResourceLocation.fromNamespaceAndPath("minecraft","story/root")));
         DisplayInfo ordinaryDisplay=ordinary.value().display().orElseThrow();
@@ -219,6 +246,7 @@ public final class ZoneZeroAdvancements {
     private void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         SESSIONS.put(p.getUUID(),System.nanoTime());
+        checkThreeTwelve(p);
         if (realPlayer(p)) {
             if (!done(p,"hidden/active_eight_hours/1"))
                 ACTIVE_SESSIONS.put(p.getUUID(),new ZoneRules.ActiveSession(Util.getMillis()));
@@ -271,6 +299,11 @@ public final class ZoneZeroAdvancements {
     }
     private static boolean realPlayer(ServerPlayer p) {
         return !(p instanceof net.neoforged.neoforge.common.util.FakePlayer);
+    }
+    private static void checkThreeTwelve(ServerPlayer p) {
+        if (realPlayer(p) && ZoneRules.isThreeTwelve(java.time.Instant.now())
+                && !done(p,"hidden/three_twelve/1"))
+            award(p,"hidden/three_twelve/1");
     }
     private static void checkActiveSession(ServerPlayer p) {
         ZoneRules.ActiveSession session=ACTIVE_SESSIONS.get(p.getUUID());
@@ -347,6 +380,15 @@ public final class ZoneZeroAdvancements {
             if (victim.getType()==EntityType.VILLAGER) record(p,"villager_kill",1);
             if (victim.getType()==EntityType.ZOMBIE_VILLAGER) award(p,"hidden/zombie_villager_kill/1");
             if (!zombie(victim)) return;
+            // Count confirmed C4 final blows, including a player's own last blast
+            // if they died during the same explosion. Never rely on held items.
+            if (realPlayer(p) && !p.isCreative() && !p.isSpectator()
+                    && !done(p,"hidden/c4_zombie_kill/10") && C4KillBridge.isOwnedC4Explosion(source,p))
+                record(p,"c4_zombie_kill",10);
+            if (realPlayer(p) && !p.isCreative() && !p.isSpectator()
+                    && !done(p,"hidden/rocket_zombie_kill/10")
+                    && RocketKillBridge.isOwnedRocketProjectile(source.getDirectEntity(),p))
+                record(p,"rocket_zombie_kill",10);
             if (source.is(DamageTypes.ARROW)
                     && (source.getDirectEntity() instanceof Arrow || source.getDirectEntity() instanceof SpectralArrow)
                     && ZoneRules.longRangeArrow(p.distanceToSqr(victim)))
@@ -423,7 +465,10 @@ public final class ZoneZeroAdvancements {
     private void onTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         // Respawn is not a disconnect; keep the real-player activity session by UUID.
-        if (p.tickCount%20==0) checkActiveSession(p);
+        if (p.tickCount%20==0) {
+            checkActiveSession(p);
+            checkThreeTwelve(p);
+        }
         if (!p.isAlive()) return;
         CompoundTag d=data(p);
         int quiet=d.getInt("peaceful_ticks");
@@ -518,6 +563,8 @@ public final class ZoneZeroAdvancements {
         for(int n=100;n<=Math.min(kills,10000);n+=100) award(p,"zombie/"+n);
         for (var entry:EXTERNAL.entrySet()) restoreHidden(p,entry.getKey(),entry.getValue());
         restoreHidden(p,"zombie_death",500);
+        restoreHidden(p,"c4_zombie_kill",10);
+        restoreHidden(p,"rocket_zombie_kill",10);
         restoreHidden(p,"centipede_death",1);
         restoreHidden(p,"player_death",1);
         restoreHidden(p,"fall_death",1);
@@ -561,6 +608,18 @@ public final class ZoneZeroAdvancements {
     static void confirmedGunKill(ServerPlayer p,LivingEntity victim,net.minecraft.world.damagesource.DamageSource source) {
         if (validSurvivor(p) && zombie(victim) && !(source.getDirectEntity() instanceof AbstractArrow))
             noteRangedKill(p);
+    }
+    /** TaCZ can represent some projectile hits as player-direct damage for
+        compatibility. Use only its independently confirmed final death mark
+        and the event's original bullet; direct projectile kills were handled
+        by onDeath and must not be counted twice. */
+    static void confirmedPlayerDirectRocketKill(ServerPlayer p,LivingEntity victim,
+            net.minecraft.world.damagesource.DamageSource source,Entity bullet) {
+        if (source.getDirectEntity()==p && source.getEntity()==p
+                && realPlayer(p) && !p.isCreative() && !p.isSpectator() && zombie(victim)
+                && !done(p,"hidden/rocket_zombie_kill/10")
+                && RocketKillBridge.isOwnedRocketProjectile(bullet,p))
+            record(p,"rocket_zombie_kill",10);
     }
     private static void noteTripleMode(ServerPlayer p,int mode) {
         if (done(p,"hidden/triple_threat/1") || p.getServer()==null) return;

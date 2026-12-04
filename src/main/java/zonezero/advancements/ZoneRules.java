@@ -105,6 +105,18 @@ public final class ZoneRules {
     public static int mergeCounter(int saved,int verified) {
         return Math.max(0,Math.max(saved,verified));
     }
+    private static final java.time.ZoneId TAIPEI=java.time.ZoneId.of("Asia/Taipei");
+    /** Real Taiwanese clock, not Minecraft day time or the server's OS timezone. */
+    public static boolean isThreeTwelve(java.time.Instant instant) {
+        var time=instant.atZone(TAIPEI);
+        return time.getHour()==3 && time.getMinute()==12;
+    }
+    public static final String C4_PROJECTILE="lrtactical:sticky_grenade_entity";
+    /** Exact item and subtype; no names, damage amounts or radius heuristics. */
+    public static boolean isRocketCategory(Object type) { return "rpg".equals(type); }
+    public static boolean isC4Item(String item,String throwableId) {
+        return "lrtactical:throwable".equals(item) && "lrtactical:c4".equals(throwableId);
+    }
     public static boolean fakerHealth(float health,float max) {
         return Float.isFinite(health) && Float.isFinite(max) && max>0 && health>0 && health<=max*0.10F;
     }

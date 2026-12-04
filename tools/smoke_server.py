@@ -97,15 +97,17 @@ with LOG.open('wb') as out:
         if 'ZoneZero: concrete-break hook applied.' not in text():
             raise AssertionError('Concrete block-removal mixin did not apply')
         print('PASS: concrete-break hook actually applied on NeoForge.',flush=True)
-        if 'ZoneZero test: verified all 232 unique compact positions.' not in text():
+        if 'ZoneZero test: verified all 235 unique compact positions.' not in text():
             raise AssertionError('Compact layout was not actually applied to all loaded advancement definitions')
-        print('PASS: actual server applied all 232 compact coordinates.',flush=True)
+        print('PASS: actual server applied all 235 compact coordinates.',flush=True)
         # CI exercises the actual vanilla formatter and checks the flag
         # inspected by the Discord bridge, including scoped history muting.
         # Only two chat announcements should appear, each with its full description.
         log=text()
         if 'ZoneZero test: verified white prefix, green bracketed title, white description.' not in log:
             raise AssertionError('Expected actual Minecraft chat components to have white/green/white colors')
+        if 'ZoneZero test: verified secret 3:12 description and clickable URL.' not in log:
+            raise AssertionError('3:12 link and hidden condition not verified')
         lines=[line for line in log.splitlines() if 'ZZ_Chat_Test 已完成進度 [' in line]
         ordinary=[line for line in lines if '已完成進度 [初見殺]。' in line]
         hidden=[line for line in lines if '已完成進度 [大家可以回家啦！]。' in line]
@@ -124,10 +126,10 @@ with LOG.open('wb') as out:
         print('Enabled data packs:',packs,flush=True)
         if 'zonezero' not in packs.lower() and 'mod' not in packs.lower():
             raise AssertionError('Expected mod datapack not listed')
-        before=text().count('ZoneZero: applied compact coordinates to 232 nodes.')
+        before=text().count('ZoneZero: applied compact coordinates to 235 nodes.')
         rcon('reload')
         deadline=time.monotonic()+60
-        while text().count('ZoneZero: applied compact coordinates to 232 nodes.')<=before:
+        while text().count('ZoneZero: applied compact coordinates to 235 nodes.')<=before:
             if time.monotonic()>=deadline:raise AssertionError('Compact layout missing after datapack reload')
             time.sleep(1)
         print('PASS: compact positions also applied after datapack reload.',flush=True)
