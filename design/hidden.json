@@ -343,7 +343,7 @@
       "reference": "Final Fantasy XIV"
     },
     {
-      "title": "The Part Where He Kills You",
+      "title": "這裡就是葬身之處",
       "event": "the_part",
       "threshold": 1,
       "hidden": true,
@@ -351,7 +351,7 @@
       "reference": "Portal 2"
     },
     {
-      "title": "Little Rocket Man",
+      "title": "小火箭人",
       "event": "little_rocket_man",
       "threshold": 1,
       "hidden": true,
@@ -359,7 +359,7 @@
       "reference": "Half-Life 2: Episode Two"
     },
     {
-      "title": "No One Left Behind",
+      "title": "一個也不能少",
       "event": "no_one_left_behind",
       "threshold": 1,
       "hidden": true,
@@ -367,7 +367,7 @@
       "reference": "Mass Effect 2"
     },
     {
-      "title": "With Friends Like these...",
+      "title": "可貴的友誼…",
       "event": "with_friends",
       "threshold": 1,
       "hidden": true,
@@ -375,7 +375,7 @@
       "reference": "Team Fortress 2"
     },
     {
-      "title": "STILL SOMETHING TO PROVE",
+      "title": "還得證明自己",
       "event": "still_something",
       "threshold": 1,
       "hidden": true,
@@ -383,7 +383,7 @@
       "reference": "Left 4 Dead 2"
     },
     {
-      "title": "The Courier Who Broke the Bank",
+      "title": "讓銀行破產的信差",
       "event": "courier_bank",
       "threshold": 1,
       "hidden": true,

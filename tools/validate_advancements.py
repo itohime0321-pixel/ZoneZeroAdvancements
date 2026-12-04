@@ -40,12 +40,12 @@ hk={
  'faker/1':'FAKER，What was that！！',
  'gg/1':'GG！',
  'listen_feel_think/1':'傾聽……感受……思考……',
- 'the_part/1':'The Part Where He Kills You',
- 'little_rocket_man/1':'Little Rocket Man',
- 'no_one_left_behind/1':'No One Left Behind',
- 'with_friends/1':'With Friends Like these...',
- 'still_something/1':'STILL SOMETHING TO PROVE',
- 'courier_bank/1':'The Courier Who Broke the Bank',
+ 'the_part/1':'這裡就是葬身之處',
+ 'little_rocket_man/1':'小火箭人',
+ 'no_one_left_behind/1':'一個也不能少',
+ 'with_friends/1':'可貴的友誼…',
+ 'still_something/1':'還得證明自己',
+ 'courier_bank/1':'讓銀行破產的信差',
 }
 assert all(files['hidden/'+key]['display']['hidden'] and files['hidden/'+key]['display']['title']==title for key,title in hk.items())
 tag=json.loads((root/'src/main/resources/data/zonezero_advancements/tags/block/concrete.json').read_text())

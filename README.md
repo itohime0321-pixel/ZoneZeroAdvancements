@@ -13,12 +13,14 @@ Minecraft 1.21.1 / NeoForge 21.1 / Java 21。目標為純伺服器端，未新�
 | FAKER，What was that！！ | 10 秒內擊殺 3 隻殭屍，每次擊殺時生命值 ≤10% 且仍存活 |
 | GG！ | 首次以生存玩法擊殺另一名非創造、非旁觀真人玩家 |
 | 傾聽……感受……思考…… | FF14：完成七區探索與和平主義者 |
-| The Part Where He Kills You | Portal 2：被恐懼之物或零號病人擊殺 |
-| Little Rocket Man | Half-Life 2: Episode Two：手持乖乖站穩在主世界 Y≥300 |
-| No One Left Behind | Mass Effect 2：同一次生命成功救援倒地玩家 10 次 |
-| With Friends Like these... | Team Fortress 2：與至少 5 名其他存活生存玩家聚於 16 格內 |
-| STILL SOMETHING TO PROVE | Left 4 Dead 2：不死亡連續討伐 100 隻殭屍 |
-| The Courier Who Broke the Bank | Fallout: New Vegas：物品欄同時持有至少 100 個瓶蓋盒 |
+| 這裡就是葬身之處 | Portal 2：被恐懼之物或零號病人擊殺 |
+| 小火箭人 | Half-Life 2: Episode Two：手持乖乖站穩在主世界 Y≥300 |
+| 一個也不能少 | Mass Effect 2：同一次生命成功救援倒地玩家 10 次 |
+| 可貴的友誼… | Team Fortress 2：與至少 5 名其他存活生存玩家聚於 16 格內 |
+| 還得證明自己 | Left 4 Dead 2：不死亡連續討伐 100 隻殭屍 |
+| 讓銀行破產的信差 | Fallout: New Vegas：物品欄同時持有至少 100 個瓶蓋盒 |
+
+繁中譯名：傳送門 2、戰慄時空 2：二部曲及絕地要塞 2 沿用查得的本地化成就名稱；質量效應 2、惡靈勢力 2、異塵餘生：新維加斯使用本模組的繁中譯名。
 
 ## 緊湊成就頁與聊天公告
 - 100 項殭屍討伐以 10×10 蛇形排列；死亡、基因、槍械、瓶蓋各為相鄰區塊。七區探索互相獨立，隱藏成就不必為了排版互相依賴；只有同一累計計數器的門檻才相連。
