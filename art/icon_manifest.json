@@ -938,5 +938,13 @@
   "hidden/rocket_zombie_kill/10": {
     "model_data": 772234,
     "texture": "art/icons/hidden/rocket_zombie_kill/10.png"
+  },
+  "hidden/starvation_death/1": {
+    "model_data": 772235,
+    "texture": "art/icons/hidden/starvation_death/1.png"
+  },
+  "hidden/thirst_death/1": {
+    "model_data": 772236,
+    "texture": "art/icons/hidden/thirst_death/1.png"
   }
 }

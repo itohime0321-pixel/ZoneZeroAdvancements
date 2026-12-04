@@ -566,6 +566,20 @@
       "threshold": 10,
       "hidden": true,
       "description": "殭屍原本想包圍你，現在只剩下想不起自己在哪裡。\n使用火箭筒類武器（TaCZ 的 RPG 分類），累計以直接命中或爆炸傷害擊殺 10 隻殭屍。"
+    },
+    {
+      "title": "最後的晚餐",
+      "event": "starvation_death",
+      "threshold": 1,
+      "hidden": true,
+      "description": "可惜你連最後一餐都沒吃到。\n首次因飢餓而死亡。"
+    },
+    {
+      "title": "水之呼吸・終之型",
+      "event": "thirst_death",
+      "threshold": 1,
+      "hidden": true,
+      "description": "停止呼吸。\n首次因缺水而死亡。"
     }
   ]
 }

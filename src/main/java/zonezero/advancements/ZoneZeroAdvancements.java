@@ -14,10 +14,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.Arrow;
@@ -50,6 +53,10 @@ public final class ZoneZeroAdvancements {
     private static final String MOD="zonezero_advancements";
     private static final String PERSISTED="PlayerPersisted";
     private static final String DATA=MOD+"_progress_v1";
+    // Optional Tough As Nails key verified in the actual 1.21.1-10.1.0.13 jar.
+    // Creating the key does not look it up or require that optional mod.
+    private static final ResourceKey<DamageType> THIRST=ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath("toughasnails","thirst"));
     private static final TagKey<EntityType<?>> ZOMBIES=TagKey.create(Registries.ENTITY_TYPE,id("zombies"));
     private static final TagKey<Item> ALCOHOL=TagKey.create(Registries.ITEM,id("alcohol"));
     private static final TagKey<Item> MEDICAL=TagKey.create(Registries.ITEM,id("medical_use"));
@@ -107,6 +114,28 @@ public final class ZoneZeroAdvancements {
             CompactAdvancementLayout.verify(manager.getAllAdvancements());
         if (Boolean.getBoolean("zonezero.verifyChatAnnouncements"))
             verifyChatAnnouncements(event.getServer());
+        if (Boolean.getBoolean("zonezero.verifyDeprivationDeathTypes"))
+            verifyDeprivationDeathTypes(event.getServer());
+    }
+    /** Exact final damage source. The optional mod's resource key needs no class linkage. */
+    private static String deprivationDeath(DamageSource source) {
+        if (source.is(DamageTypes.STARVE)) return "starvation_death";
+        if (source.is(THIRST)) return "thirst_death";
+        return null;
+    }
+    /** Isolated CI uses a test-only datapack emulating the verified optional damage keys. */
+    private static void verifyDeprivationDeathTypes(net.minecraft.server.MinecraftServer server) {
+        var sources=server.overworld().damageSources();
+        var hyperthermia=ResourceKey.create(Registries.DAMAGE_TYPE,
+                ResourceLocation.fromNamespaceAndPath("toughasnails","hyperthermia"));
+        var registry=server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+        if (!"starvation_death".equals(deprivationDeath(sources.starve()))
+                || !"thirst_death".equals(deprivationDeath(new DamageSource(registry.getHolderOrThrow(THIRST))))
+                || deprivationDeath(sources.drown())!=null
+                || deprivationDeath(new DamageSource(registry.getHolderOrThrow(hyperthermia)))!=null
+                || deprivationDeath(sources.generic())!=null)
+            throw new IllegalStateException("Incorrect starvation/thirst cause discrimination");
+        LogUtils.getLogger().info("ZoneZero test: verified exact starvation and Tough As Nails thirst damage types.");
     }
     /** Called by the vanilla announcement formatter, not a second event broadcast. */
     public static boolean isOwnAnnouncement(AdvancementHolder holder) {
@@ -341,6 +370,10 @@ public final class ZoneZeroAdvancements {
             if (killer instanceof ServerPlayer && killer!=p) record(p,"player_death",1);
             if (source.is(DamageTypeTags.IS_FALL)) record(p,"fall_death",1);
             if (source.is(DamageTypes.DROWN)) record(p,"drown_death",1);
+            if (realPlayer(p)) {
+                String deprivation=deprivationDeath(source);
+                if (deprivation!=null) record(p,deprivation,1);
+            }
             if (source.is(DamageTypeTags.IS_FIRE)) record(p,"fire_death",1);
             if (killer!=null && killer!=p) {
                 LAST_DEATHS.put(p.getUUID(),new Pair(killer.getUUID(),tick));
@@ -569,6 +602,8 @@ public final class ZoneZeroAdvancements {
         restoreHidden(p,"player_death",1);
         restoreHidden(p,"fall_death",1);
         restoreHidden(p,"drown_death",1);
+        restoreHidden(p,"starvation_death",1);
+        restoreHidden(p,"thirst_death",1);
         restoreHidden(p,"fire_death",1);
         restoreHidden(p,"unarmed_zombie_kill",1,10,50);
         restoreHidden(p,"melee_zombie_kill",1000);
