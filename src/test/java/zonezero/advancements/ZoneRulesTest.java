@@ -72,6 +72,47 @@ public final class ZoneRulesTest {
         if (ZoneRules.noteTripleMode(modes,0,0) || ZoneRules.noteTripleMode(modes,1,100)
                 || ZoneRules.noteTripleMode(modes,2,201) || ZoneRules.noteTripleMode(modes,2,1))
             throw new AssertionError("expired or backwards mode window");
+        var phantoms=new java.util.ArrayDeque<Long>();
+        for (int i=0;i<8;i++) if(ZoneRules.addWindowKill(phantoms,3750L*i,30_000L,9))
+            throw new AssertionError("phantom count early");
+        if(!ZoneRules.addWindowKill(phantoms,30_000L,30_000L,9))
+            throw new AssertionError("phantom inclusive 30 seconds");
+        phantoms.clear();
+        for(int i=0;i<8;i++) ZoneRules.addWindowKill(phantoms,3750L*i,30_000L,9);
+        if(ZoneRules.addWindowKill(phantoms,30_001L,30_000L,9))
+            throw new AssertionError("expired phantom window");
+        phantoms.clear();
+        for(int i=0;i<8;i++) ZoneRules.addWindowKill(phantoms,20_000L+i,30_000L,9);
+        if(ZoneRules.addWindowKill(phantoms,10_000L,30_000L,9))
+            throw new AssertionError("clock rewind cannot combine windows");
+        long afk=ZoneRules.DEFAULT_AFK_MILLIS,hour=3_600_000L;
+        var activity=new ZoneRules.ActiveSession(1000L);
+        long duration=0;
+        for(long now=61_000L;now<=1000L+8*hour;now+=60_000L)
+            duration=activity.update(now,now,afk);
+        if(duration!=8*hour || ZoneRules.activeHoursExceeded(duration,8)
+                || !ZoneRules.activeHoursExceeded(duration,4)
+                || !ZoneRules.activeHoursExceeded(activity.update(1001L+8*hour,1001L+8*hour,afk),8))
+            throw new AssertionError("continuous 4/8h strict boundaries");
+        // Idle exactly at threshold and the first resumed operation restarts the streak.
+        activity=new ZoneRules.ActiveSession(1000L);
+        if(activity.update(1000L+afk-1,1000L,afk)!=afk-1
+                || activity.update(1000L+afk,1000L,afk)!=0
+                || activity.update(1001L+afk,1001L+afk,afk)!=0
+                || activity.update(2001L+afk,1001L+afk,afk)!=1000L)
+            throw new AssertionError("AFK threshold and resume");
+        activity=new ZoneRules.ActiveSession(1000L);
+        if(activity.update(1000L+afk+100,1000L+afk+100,afk)!=0)
+            throw new AssertionError("unpolled inactivity gap");
+        if(new ZoneRules.ActiveSession(50L).update(50L,50L,afk)!=0)
+            throw new AssertionError("relogin starts from zero");
+        long last=1_000_000L;
+        if(ZoneRules.returnAfterFortnight(0,last+ZoneRules.FORTNIGHT_MILLIS+1)
+                || ZoneRules.returnAfterFortnight(last,last-1)
+                || ZoneRules.returnAfterFortnight(last,last+ZoneRules.FORTNIGHT_MILLIS)
+                || !ZoneRules.returnAfterFortnight(last,last+ZoneRules.FORTNIGHT_MILLIS+1))
+            throw new AssertionError("verified last logout and strict 14-day threshold");
+        System.out.println("PASS: phantom window, active-session AFK and exact offline return boundaries.");
         System.out.println("PASS: seven radial boundaries and historical counter merges and Faker boundaries, full moon nights and rolling bursts, confirmed headshots and completed rescues, empty-hand concrete breaks and arrow distance");
     }
 }

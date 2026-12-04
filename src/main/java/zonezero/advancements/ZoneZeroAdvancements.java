@@ -6,6 +6,7 @@ import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.stats.Stats;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -36,6 +37,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -69,6 +71,10 @@ public final class ZoneZeroAdvancements {
     private static final ThreadLocal<Boolean> BACKFILL=new ThreadLocal<>();
     private static final ThreadLocal<DisplayInfo> SILENT_DISPLAY=new ThreadLocal<>();
     private static final Map<UUID,Long> SESSIONS=new HashMap<>();
+    private static final Map<UUID,ArrayDeque<Long>> PHANTOM_BURSTS=new HashMap<>();
+    private static final Map<UUID,ZoneRules.ActiveSession> ACTIVE_SESSIONS=new HashMap<>();
+    private static final String LAST_LOGOUT="last_logout_ms";
+    private static long afkMillis=ZoneRules.DEFAULT_AFK_MILLIS;
     private static final Map<UUID,Pair> LAST_KILLS=new HashMap<>(), LAST_DEATHS=new HashMap<>();
     private record Pair(UUID other,long tick) {}
     private static int boxValue=50;
@@ -84,6 +90,7 @@ public final class ZoneZeroAdvancements {
         NeoForge.EVENT_BUS.addListener(this::onTick);
         GunKillBridge.register();
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(this::onServerStopping);
     }
     private void onServerStarted(ServerStartedEvent event) {
         // CI boots without a connected player; proactively load the game-mode class for mixin validation.
@@ -162,9 +169,17 @@ public final class ZoneZeroAdvancements {
         Properties p=new Properties();
         try {
             Files.createDirectories(path.getParent());
-            if (!Files.exists(path)) Files.writeString(path,"# Zone Zero economy: 1 box = 50 bottle caps. 0 disables box conversion.\nbottleCapBoxValue=50\n");
+            if (!Files.exists(path)) Files.writeString(path,"# Zone Zero economy: 1 box = 50 bottle caps. 0 disables box conversion.\nbottleCapBoxValue=50\n# Minutes without a server-recognized player action count as AFK for achievements. Does not kick players.\nactiveAfkTimeoutMinutes=5\n");
             try (var in=Files.newInputStream(path)) {p.load(in);}
             boxValue=Math.max(0,Integer.parseInt(p.getProperty("bottleCapBoxValue","50")));
+            try {
+                int minutes=Integer.parseInt(p.getProperty("activeAfkTimeoutMinutes","5").trim());
+                if (minutes<1 || minutes>60) throw new NumberFormatException("AFK timeout must be 1-60 minutes");
+                afkMillis=minutes*60_000L;
+            } catch (NumberFormatException e) {
+                afkMillis=ZoneRules.DEFAULT_AFK_MILLIS;
+                LogUtils.getLogger().warn("ZoneZero: invalid activeAfkTimeoutMinutes; using 5 minutes.");
+            }
         } catch (IOException|NumberFormatException e) {
             boxValue=0;
             LogUtils.getLogger().warn("ZoneZero: invalid achievement configuration; bottle cap boxes ignored.",e);
@@ -204,6 +219,17 @@ public final class ZoneZeroAdvancements {
     private void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         SESSIONS.put(p.getUUID(),System.nanoTime());
+        if (realPlayer(p)) {
+            if (!done(p,"hidden/active_eight_hours/1"))
+                ACTIVE_SESSIONS.put(p.getUUID(),new ZoneRules.ActiveSession(Util.getMillis()));
+            // Consume an actual preceding logout timestamp; first install and unknown histories
+            // are never treated as a two-week absence. This login is a new event, not backfill.
+            CompoundTag d=data(p);
+            long last=d.getLong(LAST_LOGOUT);
+            d.remove(LAST_LOGOUT);
+            if (ZoneRules.returnAfterFortnight(last,System.currentTimeMillis()))
+                award(p,"hidden/return_after_fortnight/1");
+        }
         LAST_POSITION.put(p.getUUID(),new double[]{p.getX(),p.getZ(),zone(p),p.getY()});
         // A returning player can already qualify for dozens of milestones. The real
         // awards are persisted, but the synchronous vanilla/Discord announcement is muted.
@@ -229,7 +255,32 @@ public final class ZoneZeroAdvancements {
     }
     private void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID uuid=event.getEntity().getUUID();
+        if (event.getEntity() instanceof ServerPlayer p && realPlayer(p))
+            data(p).putLong(LAST_LOGOUT,System.currentTimeMillis());
+        ACTIVE_SESSIONS.remove(uuid);
+        PHANTOM_BURSTS.remove(uuid);
         SESSIONS.remove(uuid);ZOMBIE_BURSTS.remove(uuid);FAKER_BURSTS.remove(uuid);TRIPLE_MODES.remove(uuid);CRAFTED_ITEMS.remove(uuid);LAST_POSITION.remove(uuid);LAST_KILLS.remove(uuid);LAST_DEATHS.remove(uuid);
+    }
+    private void onServerStopping(ServerStoppingEvent event) {
+        // A clean server shutdown is also a logout. NeoForge fires this before final player saves.
+        long now=System.currentTimeMillis();
+        for (ServerPlayer p:event.getServer().getPlayerList().getPlayers())
+            if (realPlayer(p)) data(p).putLong(LAST_LOGOUT,now);
+        ACTIVE_SESSIONS.clear();
+        PHANTOM_BURSTS.clear();
+    }
+    private static boolean realPlayer(ServerPlayer p) {
+        return !(p instanceof net.neoforged.neoforge.common.util.FakePlayer);
+    }
+    private static void checkActiveSession(ServerPlayer p) {
+        ZoneRules.ActiveSession session=ACTIVE_SESSIONS.get(p.getUUID());
+        if (session==null) return;
+        long duration=session.update(Util.getMillis(),p.getLastActionTime(),afkMillis);
+        if (ZoneRules.activeHoursExceeded(duration,4)) award(p,"hidden/active_four_hours/1");
+        if (ZoneRules.activeHoursExceeded(duration,8)) {
+            award(p,"hidden/active_eight_hours/1");
+            ACTIVE_SESSIONS.remove(p.getUUID());
+        }
     }
     private static boolean zombie(Entity e) {return e!=null && e.getType().is(ZOMBIES);}
     private static String typeId(Entity e) {return BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString();}
@@ -250,6 +301,7 @@ public final class ZoneZeroAdvancements {
             ZOMBIE_BURSTS.remove(p.getUUID());
             FAKER_BURSTS.remove(p.getUUID());
             TRIPLE_MODES.remove(p.getUUID());
+            PHANTOM_BURSTS.remove(p.getUUID());
             milestones(p,"death",deaths,ZoneRules.DEATHS);
             if (zombie(killer)) record(p,"zombie_death",500);
             if (killer!=null && typeId(killer).equals("alexsmobs:centipede_head")) record(p,"centipede_death",1);
@@ -275,6 +327,14 @@ public final class ZoneZeroAdvancements {
                     && !(opponent instanceof net.neoforged.neoforge.common.util.FakePlayer))
                 award(p,"hidden/gg/1");
             if (validSurvivor(p)) {
+                // Phantom is not in our zombie tag; handle it before the zombie-only return.
+                if (victim.getType()==EntityType.PHANTOM && !done(p,"hidden/phantom_nightmare/1")) {
+                    var burst=PHANTOM_BURSTS.computeIfAbsent(p.getUUID(),k->new ArrayDeque<>());
+                    if (ZoneRules.addWindowKill(burst,Util.getMillis(),30_000L,9)) {
+                        award(p,"hidden/phantom_nightmare/1");
+                        PHANTOM_BURSTS.remove(p.getUUID());
+                    }
+                }
                 String victimId=typeId(victim);
                 if (TRIBUTE_BOSSES.contains(victimId)) {
                     data(p).putBoolean("tribute_boss_"+victimId,true);
@@ -361,7 +421,10 @@ public final class ZoneZeroAdvancements {
         if (stack.is(MEDICAL)) record(p,"medical_use",1000);
     }
     private void onTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !p.isAlive()) return;
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        // Respawn is not a disconnect; keep the real-player activity session by UUID.
+        if (p.tickCount%20==0) checkActiveSession(p);
+        if (!p.isAlive()) return;
         CompoundTag d=data(p);
         int quiet=d.getInt("peaceful_ticks");
         if (quiet<24000) {

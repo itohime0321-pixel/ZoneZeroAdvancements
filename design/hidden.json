@@ -517,6 +517,34 @@
       "hidden": true,
       "description": "熄滅火焰以前，先確認自己不是最後一根柴薪。\n累計擊殺 100 隻正在燃燒的殭屍。",
       "reference": "艾爾登法環"
+    },
+    {
+      "title": "我才是你的惡夢",
+      "event": "phantom_nightmare",
+      "threshold": 1,
+      "hidden": true,
+      "description": "原本是牠們讓你睡不著。現在換牠們不敢睡了。\n在 30 秒內親自擊殺 9 隻夜魅，期間不得死亡或離線。"
+    },
+    {
+      "title": "肝王",
+      "event": "active_four_hours",
+      "threshold": 1,
+      "hidden": true,
+      "description": "庇護所的床已經開始懷疑自己是不是裝飾品了。\n連續在線且未被判定為 AFK 超過 4 小時（預設連續 5 分鐘未操作即為 AFK，離線或 AFK 歸零）。"
+    },
+    {
+      "title": "肝帝",
+      "event": "active_eight_hours",
+      "threshold": 1,
+      "hidden": true,
+      "description": "你的肝已經開始抗議了。它也想回庇護所休息。\n連續在線且未被判定為 AFK 超過 8 小時（預設連續 5 分鐘未操作即為 AFK，離線或 AFK 歸零）。"
+    },
+    {
+      "title": "去外面走走",
+      "event": "return_after_fortnight",
+      "threshold": 1,
+      "hidden": true,
+      "description": "外面的陽光是真的，不會刷出感染者。歡迎回到庇護所。\n距離上次有紀錄的離線時間超過 14 天後重新登入。"
     }
   ]
 }

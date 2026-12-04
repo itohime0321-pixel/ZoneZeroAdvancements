@@ -44,6 +44,47 @@ public final class ZoneRules {
         for (long t:modes) if(t<0 || tick-t>200) return false;
         return true;
     }
+    public static final long DEFAULT_AFK_MILLIS=5*60_000L;
+    public static final long FORTNIGHT_MILLIS=14L*24*60*60_000L;
+    /** Nine personally attributed phantom kills in a rolling real-time 30-second window. */
+    public static boolean addWindowKill(java.util.ArrayDeque<Long> kills,long now,long window,int required) {
+        if (window<0 || required<=0) return false;
+        if (!kills.isEmpty() && now<kills.peekLast()) kills.clear();
+        while (!kills.isEmpty() && now-kills.peekFirst()>window) kills.removeFirst();
+        kills.addLast(now);
+        return kills.size()>=required;
+    }
+    public static boolean activeHoursExceeded(long millis,int hours) {
+        return millis>hours*60L*60_000L;
+    }
+    public static boolean returnAfterFortnight(long lastLogout,long now) {
+        return lastLogout>0 && now>lastLogout && now-lastLogout>FORTNIGHT_MILLIS;
+    }
+    /** Uses the vanilla monotonic last-action clock, not movement from server physics.
+        An inactivity gap resets even if the next check observes a resumed action. */
+    public static final class ActiveSession {
+        private long start,lastAction;
+        private boolean idle;
+        public ActiveSession(long login) { start=lastAction=login; }
+        public long update(long now,long input,long timeout) {
+            if (timeout<=0) throw new IllegalArgumentException("AFK timeout");
+            if (now<lastAction) {
+                start=lastAction=now;idle=false;
+                return 0;
+            }
+            long action=Math.min(now,Math.max(lastAction,input));
+            if (action>lastAction) {
+                if (idle || action-lastAction>=timeout) start=action;
+                lastAction=action;
+            }
+            if (now-lastAction>=timeout) {
+                idle=true;
+                return 0;
+            }
+            idle=false;
+            return Math.max(0,now-start);
+        }
+    }
     public static boolean newEffectDuration(int before,int after) {
         return before!=-1 && (after==-1 || (after>0 && after>before));
     }

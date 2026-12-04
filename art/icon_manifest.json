@@ -910,5 +910,21 @@
   "hidden/frenzied_flame/1": {
     "model_data": 772227,
     "texture": "art/icons/hidden/frenzied_flame/1.png"
+  },
+  "hidden/phantom_nightmare/1": {
+    "model_data": 772228,
+    "texture": "art/icons/hidden/phantom_nightmare/1.png"
+  },
+  "hidden/active_four_hours/1": {
+    "model_data": 772229,
+    "texture": "art/icons/hidden/active_four_hours/1.png"
+  },
+  "hidden/active_eight_hours/1": {
+    "model_data": 772230,
+    "texture": "art/icons/hidden/active_eight_hours/1.png"
+  },
+  "hidden/return_after_fortnight/1": {
+    "model_data": 772231,
+    "texture": "art/icons/hidden/return_after_fortnight/1.png"
   }
 }
