@@ -22,6 +22,9 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.SpectralArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.Mod;
@@ -59,6 +62,9 @@ public final class ZoneZeroAdvancements {
         Map.entry("medical_use",new int[]{1000}));
     private static final Map<UUID,ArrayDeque<Long>> ZOMBIE_BURSTS=new HashMap<>();
     private static final Map<UUID,ArrayDeque<Long>> FAKER_BURSTS=new HashMap<>();
+    private static final Map<UUID,long[]> TRIPLE_MODES=new HashMap<>();
+    private static final Map<UUID,Set<Item>> CRAFTED_ITEMS=new HashMap<>();
+    private static final List<String> TRIBUTE_BOSSES=List.of("undead_revamp2:thehorrors","zombie_extreme:zero_patient");
     // Only the exact display of a synchronously backfilled award is muted.
     private static final ThreadLocal<Boolean> BACKFILL=new ThreadLocal<>();
     private static final ThreadLocal<DisplayInfo> SILENT_DISPLAY=new ThreadLocal<>();
@@ -73,6 +79,7 @@ public final class ZoneZeroAdvancements {
         NeoForge.EVENT_BUS.addListener(this::onFinishUse);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onLogin);
         NeoForge.EVENT_BUS.addListener(this::onClone);
+        NeoForge.EVENT_BUS.addListener(this::onCrafted);
         NeoForge.EVENT_BUS.addListener(this::onLogout);
         NeoForge.EVENT_BUS.addListener(this::onTick);
         GunKillBridge.register();
@@ -188,6 +195,8 @@ public final class ZoneZeroAdvancements {
         int[] thresholds=EXTERNAL.get(event);
         if (player==null || thresholds==null || player.getServer()==null || !player.getServer().isSameThread()) return false;
         record(player,event,thresholds);
+        if (event.equals("gun_headshot_kill") && data(player).getInt("hidden_gun_headshot_kill")>=50)
+            award(player,"hidden/headshot_master/1");
         if (event.equals("revive_other") && add(player,"rescue_streak")>=10)
             award(player,"hidden/no_one_left_behind/1");
         return true;
@@ -201,6 +210,7 @@ public final class ZoneZeroAdvancements {
         BACKFILL.set(true);
         try {
             restoreAwards(p);
+            restoreGameTributes(p);
             int currentZone=zone(p);
             if (currentZone>0) award(p,"exploration/"+currentZone);
             restoreAllZones(p);
@@ -219,7 +229,7 @@ public final class ZoneZeroAdvancements {
     }
     private void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID uuid=event.getEntity().getUUID();
-        SESSIONS.remove(uuid);ZOMBIE_BURSTS.remove(uuid);FAKER_BURSTS.remove(uuid);LAST_POSITION.remove(uuid);LAST_KILLS.remove(uuid);LAST_DEATHS.remove(uuid);
+        SESSIONS.remove(uuid);ZOMBIE_BURSTS.remove(uuid);FAKER_BURSTS.remove(uuid);TRIPLE_MODES.remove(uuid);CRAFTED_ITEMS.remove(uuid);LAST_POSITION.remove(uuid);LAST_KILLS.remove(uuid);LAST_DEATHS.remove(uuid);
     }
     private static boolean zombie(Entity e) {return e!=null && e.getType().is(ZOMBIES);}
     private static String typeId(Entity e) {return BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString();}
@@ -239,6 +249,7 @@ public final class ZoneZeroAdvancements {
                 award(p,"hidden/the_part/1");
             ZOMBIE_BURSTS.remove(p.getUUID());
             FAKER_BURSTS.remove(p.getUUID());
+            TRIPLE_MODES.remove(p.getUUID());
             milestones(p,"death",deaths,ZoneRules.DEATHS);
             if (zombie(killer)) record(p,"zombie_death",500);
             if (killer!=null && typeId(killer).equals("alexsmobs:centipede_head")) record(p,"centipede_death",1);
@@ -263,6 +274,16 @@ public final class ZoneZeroAdvancements {
                     && !(p instanceof net.neoforged.neoforge.common.util.FakePlayer)
                     && !(opponent instanceof net.neoforged.neoforge.common.util.FakePlayer))
                 award(p,"hidden/gg/1");
+            if (validSurvivor(p)) {
+                String victimId=typeId(victim);
+                if (TRIBUTE_BOSSES.contains(victimId)) {
+                    data(p).putBoolean("tribute_boss_"+victimId,true);
+                    checkBossTribute(p);
+                }
+                if (victimId.equals("alexsmobs:centipede_head")
+                        && (victim.isOnFire() || source.is(DamageTypeTags.IS_FIRE)))
+                    award(p,"hidden/roasted_centipede/1");
+            }
             if (victim.getType()==EntityType.VILLAGER) record(p,"villager_kill",1);
             if (victim.getType()==EntityType.ZOMBIE_VILLAGER) award(p,"hidden/zombie_villager_kill/1");
             if (!zombie(victim)) return;
@@ -274,6 +295,19 @@ public final class ZoneZeroAdvancements {
             if (data(p).getInt("hidden_zombie_survival_streak")>=100)
                 award(p,"hidden/still_something/1");
             if (victim.isOnFire()) record(p,"burning_zombie_kill",25);
+            if (validSurvivor(p)) {
+                if (source.is(DamageTypeTags.IS_EXPLOSION)) {
+                    add(p,"hidden_tribute_explosion");
+                    if(data(p).getInt("hidden_tribute_explosion")>=10) award(p,"hidden/overkill/1");
+                    noteTripleMode(p,2);
+                } else if (source.is(DamageTypes.ARROW) && source.getDirectEntity() instanceof AbstractArrow) {
+                    noteRangedKill(p);
+                    noteTripleMode(p,1);
+                } else if (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity()==p
+                        && p.getMainHandItem().is(MELEE)) {
+                    noteTripleMode(p,0);
+                }
+            }
             if (victim.level().dimension().equals(Level.OVERWORLD)) {
                 if (ZoneRules.fullMoonNight(victim.level().getDayTime())) record(p,"full_moon_zombie_kill",20);
                 if (victim.level().isRainingAt(victim.blockPosition())) record(p,"rain_zombie_kill",10);
@@ -292,6 +326,7 @@ public final class ZoneZeroAdvancements {
                 if (p.getMainHandItem().isEmpty()) record(p,"unarmed_zombie_kill",1,10,50);
                 else if (p.getMainHandItem().is(MELEE)) record(p,"melee_zombie_kill",1000);
             }
+            if (validSurvivor(p)) restoreCombatTributes(p);
             if (p.getHealth()<2.0F) record(p,"low_health_zombie_kill",1);
             if (!done(p,"hidden/faker/1") && p.isAlive() && !p.isCreative() && !p.isSpectator()
                     && !(p instanceof net.neoforged.neoforge.common.util.FakePlayer)
@@ -357,6 +392,10 @@ public final class ZoneZeroAdvancements {
         checkSkill(p,"genetics","zonezero","genetics",ZoneRules.GENETICS);
         checkSkill(p,"guns","tacz_skill_tree","tacz",ZoneRules.GUNS);
         if(done(p,"genetics/46") && done(p,"guns/93")) award(p,"hidden/both_trees_full/1");
+        if (validSurvivor(p)) {
+            if(done(p,"genetics/46") || done(p,"guns/93")) award(p,"hidden/skill_arborist/1");
+            checkVanillaTributes(p);
+        }
         // Only count verified inventory holdings; never consume anything.
         long caps=0,boxes=0;
         for (int i=0;i<p.getInventory().getContainerSize();i++) {
@@ -436,6 +475,93 @@ public final class ZoneZeroAdvancements {
         if (d.getInt("peaceful_ticks")>=24000) award(p,"hidden/peaceful_game_day/1");
         if (GUAI.stream().anyMatch(b->d.getBoolean("placed_"+b))) award(p,"hidden/guai_place/1");
         if (GUAI.stream().allMatch(b->d.getBoolean("placed_"+b))) award(p,"hidden/guai_varieties/6");
+    }
+    private static boolean validSurvivor(ServerPlayer p) {
+        return p.isAlive() && !p.isCreative() && !p.isSpectator()
+                && !(p instanceof net.neoforged.neoforge.common.util.FakePlayer);
+    }
+    /** All tracking is player-local; no global entity scans on tick. */
+    private static void restoreCombatTributes(ServerPlayer p) {
+        CompoundTag d=data(p);
+        if (d.getInt("hidden_gun_headshot_kill")>=50) award(p,"hidden/headshot_master/1");
+        if (d.getInt("hidden_melee_zombie_kill")>=100) award(p,"hidden/melee_warrior/1");
+        if (d.getInt("hidden_burning_zombie_kill")>=100) award(p,"hidden/frenzied_flame/1");
+        if (d.getInt("hidden_zombie_survival_streak")>=300) award(p,"hidden/shura/1");
+        if (d.getInt("hidden_tribute_explosion")>=10) award(p,"hidden/overkill/1");
+        if (d.getInt("tribute_ranged")>=300) award(p,"hidden/ranged_soldier/1");
+    }
+    private static void noteRangedKill(ServerPlayer p) {
+        if (!done(p,"hidden/ranged_soldier/1") && add(p,"tribute_ranged")>=300)
+            award(p,"hidden/ranged_soldier/1");
+    }
+    /** GunKillBridge verifies the exact final-damage event; arrow kills are handled by LivingDeathEvent. */
+    static void confirmedGunKill(ServerPlayer p,LivingEntity victim,net.minecraft.world.damagesource.DamageSource source) {
+        if (validSurvivor(p) && zombie(victim) && !(source.getDirectEntity() instanceof AbstractArrow))
+            noteRangedKill(p);
+    }
+    private static void noteTripleMode(ServerPlayer p,int mode) {
+        if (done(p,"hidden/triple_threat/1") || p.getServer()==null) return;
+        long[] modes=TRIPLE_MODES.computeIfAbsent(p.getUUID(),k->new long[]{-1,-1,-1});
+        if (ZoneRules.noteTripleMode(modes,mode,p.getServer().overworld().getGameTime())) {
+            award(p,"hidden/triple_threat/1");
+            TRIPLE_MODES.remove(p.getUUID());
+        }
+    }
+    private static void checkBossTribute(ServerPlayer p) {
+        if (done(p,"hidden/nightmare_end/1")) return;
+        CompoundTag d=data(p);
+        for (String key:TRIBUTE_BOSSES) {
+            if(d.getBoolean("tribute_boss_"+key)) continue;
+            // Missing optional mod IDs must never fall back to a default entity.
+            boolean killed=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(key))
+                .map(t->p.getStats().getValue(Stats.ENTITY_KILLED,t)>0).orElse(false);
+            if(!killed) return;
+            d.putBoolean("tribute_boss_"+key,true);
+        }
+        award(p,"hidden/nightmare_end/1");
+    }
+    private static void checkVanillaTributes(ServerPlayer p) {
+        var stats=p.getStats();
+        if (stats.getValue(Stats.CUSTOM,Stats.PLAY_RECORD)>0) award(p,"hidden/music_soothes/1");
+        long cm=(long)stats.getValue(Stats.CUSTOM,Stats.WALK_ONE_CM)
+                +stats.getValue(Stats.CUSTOM,Stats.SPRINT_ONE_CM)+stats.getValue(Stats.CUSTOM,Stats.CROUCH_ONE_CM);
+        if (cm>=10_000_000L) award(p,"hidden/pathfinder/1");
+        if (stats.getValue(Stats.CUSTOM,Stats.FISH_CAUGHT)>=100) award(p,"hidden/big_fish/1");
+        long gold=(long)stats.getValue(Stats.BLOCK_MINED,Blocks.GOLD_ORE)
+                +stats.getValue(Stats.BLOCK_MINED,Blocks.DEEPSLATE_GOLD_ORE)+stats.getValue(Stats.BLOCK_MINED,Blocks.NETHER_GOLD_ORE);
+        if(gold>=64) award(p,"hidden/gold_rush/1");
+        if(stats.getValue(Stats.CUSTOM,Stats.DAMAGE_BLOCKED_BY_SHIELD)>=5000) award(p,"hidden/iron_body/1");
+    }
+    private static Set<Item> priorCrafts(ServerPlayer p) {
+        Set<Item> crafted=new HashSet<>();
+        for (Item item:BuiltInRegistries.ITEM) {
+            if (p.getStats().getValue(Stats.ITEM_CRAFTED,item)>0) {
+                crafted.add(item);
+                if (crafted.size()>=30) break;
+            }
+        }
+        return crafted;
+    }
+    private void onCrafted(PlayerEvent.ItemCraftedEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !validSurvivor(p)
+                || event.getCrafting().isEmpty() || done(p,"hidden/self_sufficient/1")) return;
+        Set<Item> crafted=CRAFTED_ITEMS.computeIfAbsent(p.getUUID(),k->priorCrafts(p));
+        crafted.add(event.getCrafting().getItem());
+        if (crafted.size()>=30) {
+            award(p,"hidden/self_sufficient/1");
+            CRAFTED_ITEMS.remove(p.getUUID());
+        }
+    }
+    private static void restoreGameTributes(ServerPlayer p) {
+        if (!validSurvivor(p)) return;
+        restoreCombatTributes(p);
+        checkBossTribute(p);
+        checkVanillaTributes(p);
+        if (!done(p,"hidden/self_sufficient/1")) {
+            Set<Item> crafted=priorCrafts(p);
+            if (crafted.size()>=30) award(p,"hidden/self_sufficient/1");
+            else CRAFTED_ITEMS.put(p.getUUID(),crafted);
+        }
     }
     private static void restoreHidden(ServerPlayer p,String event,int...thresholds) {
         int count=data(p).getInt("hidden_"+event);

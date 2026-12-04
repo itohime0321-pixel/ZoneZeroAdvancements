@@ -846,5 +846,69 @@
   "hidden/courier_bank/1": {
     "model_data": 772211,
     "texture": "art/icons/hidden/courier_bank/1.png"
+  },
+  "hidden/skill_arborist/1": {
+    "model_data": 772212,
+    "texture": "art/icons/hidden/skill_arborist/1.png"
+  },
+  "hidden/headshot_master/1": {
+    "model_data": 772213,
+    "texture": "art/icons/hidden/headshot_master/1.png"
+  },
+  "hidden/triple_threat/1": {
+    "model_data": 772214,
+    "texture": "art/icons/hidden/triple_threat/1.png"
+  },
+  "hidden/melee_warrior/1": {
+    "model_data": 772215,
+    "texture": "art/icons/hidden/melee_warrior/1.png"
+  },
+  "hidden/ranged_soldier/1": {
+    "model_data": 772216,
+    "texture": "art/icons/hidden/ranged_soldier/1.png"
+  },
+  "hidden/roasted_centipede/1": {
+    "model_data": 772217,
+    "texture": "art/icons/hidden/roasted_centipede/1.png"
+  },
+  "hidden/overkill/1": {
+    "model_data": 772218,
+    "texture": "art/icons/hidden/overkill/1.png"
+  },
+  "hidden/nightmare_end/1": {
+    "model_data": 772219,
+    "texture": "art/icons/hidden/nightmare_end/1.png"
+  },
+  "hidden/music_soothes/1": {
+    "model_data": 772220,
+    "texture": "art/icons/hidden/music_soothes/1.png"
+  },
+  "hidden/pathfinder/1": {
+    "model_data": 772221,
+    "texture": "art/icons/hidden/pathfinder/1.png"
+  },
+  "hidden/self_sufficient/1": {
+    "model_data": 772222,
+    "texture": "art/icons/hidden/self_sufficient/1.png"
+  },
+  "hidden/big_fish/1": {
+    "model_data": 772223,
+    "texture": "art/icons/hidden/big_fish/1.png"
+  },
+  "hidden/gold_rush/1": {
+    "model_data": 772224,
+    "texture": "art/icons/hidden/gold_rush/1.png"
+  },
+  "hidden/shura/1": {
+    "model_data": 772225,
+    "texture": "art/icons/hidden/shura/1.png"
+  },
+  "hidden/iron_body/1": {
+    "model_data": 772226,
+    "texture": "art/icons/hidden/iron_body/1.png"
+  },
+  "hidden/frenzied_flame/1": {
+    "model_data": 772227,
+    "texture": "art/icons/hidden/frenzied_flame/1.png"
   }
 }

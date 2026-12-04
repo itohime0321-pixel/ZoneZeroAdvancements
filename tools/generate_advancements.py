@@ -100,10 +100,10 @@ for index,h in enumerate(hidden):
  index_in_chain=thresholds.index(n)
  parent='root' if index_in_chain==0 else 'hidden/'+key+'/'+str(thresholds[index_in_chain-1])
  node('hidden/'+key+'/'+str(n),h['title'],desc,'minecraft:echo_shard',parent,True,False)
-assert len(all_titles)==211
+assert len(all_titles)==227
 assert len(all_titles)==len(set(all_titles))
-assert len(list(out.rglob('*.json')))==212
-print('Generated 211 achievements and one root.')
+assert len(list(out.rglob('*.json')))==228
+print('Generated 227 achievements and one root.')
 
 
 # Fixed slot coordinates in vanilla advancement-grid units (28 x 27 px).
@@ -122,7 +122,7 @@ snake(['guns/'+str(n) for n in data['guns']['thresholds']],11,7,6)
 snake(['economy/'+str(n) for n in data['economy']['thresholds']],11,10,6)
 snake(['exploration/'+str(n) for n in range(1,8)],0,12,17)
 # Group repeated hidden counters in consecutive slots, then unique feats.
-new_events=['faker','gg','listen_feel_think','the_part','little_rocket_man','no_one_left_behind','with_friends','still_something','courier_bank']
+new_events=['faker','gg','listen_feel_think','the_part','little_rocket_man','no_one_left_behind','with_friends','still_something','courier_bank','skill_arborist','headshot_master','triple_threat','melee_warrior','ranged_soldier','roasted_centipede','overkill','nightmare_end','music_soothes','pathfinder','self_sufficient','big_fish','gold_rush','shura','iron_body','frenzied_flame']
 ordered_hidden=[f'hidden/{key}/{n}' for key,values in sorted(hidden_groups.items(),key=lambda item:(len(item[1])==1,item[0])) if key not in new_events for n in values]
 ordered_hidden.extend('hidden/'+key+'/1' for key in new_events)
 snake(ordered_hidden,0,13,17)
@@ -131,4 +131,4 @@ assert len(set(layout.values()))==len(layout)
 # Resource outside the data pack namespace; loaded by server mixin once.
 layout_file=root/'build/generated/advancements/zonezero_advancements_layout.properties'
 layout_file.write_text(''.join(f'{path}={x},{y}\n' for path,(x,y) in sorted(layout.items())),encoding='ascii')
-print('Generated compact 17-column grid for all 212 definitions.')
+print('Generated compact 17-column grid for all 228 definitions.')

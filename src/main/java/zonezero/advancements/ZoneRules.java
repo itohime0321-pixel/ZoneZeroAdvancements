@@ -36,6 +36,14 @@ public final class ZoneRules {
         kills.addLast(now);
         return kills.size()>=required;
     }
+    /** Three separate modes, each with a different final kill, within ten seconds. */
+    public static boolean noteTripleMode(long[] modes,int mode,long tick) {
+        if (modes.length!=3 || mode<0 || mode>=3 || tick<0) return false;
+        for (long t:modes) if (t>tick) {java.util.Arrays.fill(modes,-1);break;}
+        modes[mode]=tick;
+        for (long t:modes) if(t<0 || tick-t>200) return false;
+        return true;
+    }
     public static boolean newEffectDuration(int before,int after) {
         return before!=-1 && (after==-1 || (after>0 && after>before));
     }

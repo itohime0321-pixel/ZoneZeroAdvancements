@@ -97,9 +97,9 @@ with LOG.open('wb') as out:
         if 'ZoneZero: concrete-break hook applied.' not in text():
             raise AssertionError('Concrete block-removal mixin did not apply')
         print('PASS: concrete-break hook actually applied on NeoForge.',flush=True)
-        if 'ZoneZero test: verified all 212 unique compact positions.' not in text():
+        if 'ZoneZero test: verified all 228 unique compact positions.' not in text():
             raise AssertionError('Compact layout was not actually applied to all loaded advancement definitions')
-        print('PASS: actual server applied all 212 compact coordinates.',flush=True)
+        print('PASS: actual server applied all 228 compact coordinates.',flush=True)
         # CI exercises the actual vanilla formatter and checks the flag
         # inspected by the Discord bridge, including scoped history muting.
         # Only two chat announcements should appear, each with its full description.
@@ -124,10 +124,10 @@ with LOG.open('wb') as out:
         print('Enabled data packs:',packs,flush=True)
         if 'zonezero' not in packs.lower() and 'mod' not in packs.lower():
             raise AssertionError('Expected mod datapack not listed')
-        before=text().count('ZoneZero: applied compact coordinates to 212 nodes.')
+        before=text().count('ZoneZero: applied compact coordinates to 228 nodes.')
         rcon('reload')
         deadline=time.monotonic()+60
-        while text().count('ZoneZero: applied compact coordinates to 212 nodes.')<=before:
+        while text().count('ZoneZero: applied compact coordinates to 228 nodes.')<=before:
             if time.monotonic()>=deadline:raise AssertionError('Compact layout missing after datapack reload')
             time.sleep(1)
         print('PASS: compact positions also applied after datapack reload.',flush=True)

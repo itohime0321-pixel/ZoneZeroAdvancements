@@ -64,6 +64,14 @@ public final class ZoneRulesTest {
         if (ZoneRules.longRangeArrow(29.999*29.999) || !ZoneRules.longRangeArrow(900)
                 || !ZoneRules.longRangeArrow(2500) || ZoneRules.longRangeArrow(Double.NaN))
             throw new AssertionError("arrow distance boundary");
+        long[] modes={-1,-1,-1};
+        if (ZoneRules.noteTripleMode(modes,0,0) || ZoneRules.noteTripleMode(modes,0,20)
+                || ZoneRules.noteTripleMode(modes,1,100) || !ZoneRules.noteTripleMode(modes,2,220))
+            throw new AssertionError("three distinct mode inclusive window");
+        modes=new long[]{-1,-1,-1};
+        if (ZoneRules.noteTripleMode(modes,0,0) || ZoneRules.noteTripleMode(modes,1,100)
+                || ZoneRules.noteTripleMode(modes,2,201) || ZoneRules.noteTripleMode(modes,2,1))
+            throw new AssertionError("expired or backwards mode window");
         System.out.println("PASS: seven radial boundaries and historical counter merges and Faker boundaries, full moon nights and rolling bursts, confirmed headshots and completed rescues, empty-hand concrete breaks and arrow distance");
     }
 }

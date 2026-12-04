@@ -389,6 +389,134 @@
       "hidden": true,
       "description": "銀行的保險櫃還沒爆，櫃員的心理防線已經破了。\n物品欄同時持有至少 100 個瓶蓋盒。",
       "reference": "Fallout: New Vegas"
+    },
+    {
+      "title": "植樹專家",
+      "event": "skill_arborist",
+      "threshold": 1,
+      "hidden": true,
+      "description": "連技能樹都長成老樹了，研究員想請你幫忙修枝。\n點滿基因或槍械任一套技能樹。",
+      "reference": "巫師 3：狂獵"
+    },
+    {
+      "title": "神射手",
+      "event": "headshot_master",
+      "threshold": 1,
+      "hidden": true,
+      "description": "研究部建議感染者下次出門先戴安全帽。\n累計完成 50 次經伺服器確認的槍械爆頭擊殺。",
+      "reference": "巫師 3：狂獵"
+    },
+    {
+      "title": "三重威脅",
+      "event": "triple_threat",
+      "threshold": 1,
+      "hidden": true,
+      "description": "彈藥、刀刃與火藥都列入本次清潔報告。\n10 秒內分別以近戰武器、弓弩箭矢及爆炸傷害各擊殺至少 1 隻殭屍。",
+      "reference": "巫師 3：狂獵"
+    },
+    {
+      "title": "實在戰士",
+      "event": "melee_warrior",
+      "threshold": 1,
+      "hidden": true,
+      "description": "能省下彈藥，但別忘了刀也要保養。\n累計以近戰武器擊殺 100 隻殭屍。",
+      "reference": "電馭叛客 2077"
+    },
+    {
+      "title": "實在軍人",
+      "event": "ranged_soldier",
+      "threshold": 1,
+      "hidden": true,
+      "description": "指揮部認定你很可靠，補給部則有不同意見。\n累計以 TaCZ 槍械或弓弩箭矢擊殺 300 隻殭屍。",
+      "reference": "電馭叛客 2077"
+    },
+    {
+      "title": "紅燒蜈蚣",
+      "event": "roasted_centipede",
+      "threshold": 1,
+      "hidden": true,
+      "description": "這份料理不建議試吃，即使廚房已經出現焦香。\n擊殺一隻燃燒中或被火焰傷害擊殺的巨型蜈蚣。",
+      "reference": "惡靈古堡 4"
+    },
+    {
+      "title": "牛刀殺雞",
+      "event": "overkill",
+      "threshold": 1,
+      "hidden": true,
+      "description": "彈坑足以證明這不是一次普通的滅蟲作業。\n累計以歸屬自己的爆炸傷害擊殺 10 隻殭屍。",
+      "reference": "惡靈古堡 4"
+    },
+    {
+      "title": "惡夢終結",
+      "event": "nightmare_end",
+      "threshold": 1,
+      "hidden": true,
+      "description": "恐懼與疫情的報告終於可以蓋上結案章。\n分別擊殺禍亂亡靈的恐懼之物及殭屍極限的零號病人。",
+      "reference": "惡靈古堡 4"
+    },
+    {
+      "title": "音樂能安撫人心",
+      "event": "music_soothes",
+      "threshold": 1,
+      "hidden": true,
+      "description": "今晚的安全屋終於有了槍聲以外的背景音樂。\n使用唱片機播放一張唱片。",
+      "reference": "死亡擱淺"
+    },
+    {
+      "title": "尋路專家",
+      "event": "pathfinder",
+      "threshold": 1,
+      "hidden": true,
+      "description": "這雙靴子走過的路，比物流部的預算還長。\n累計徒步移動 100,000 格（行走、奔跑與蹲走）。",
+      "reference": "死亡擱淺"
+    },
+    {
+      "title": "自給自足",
+      "event": "self_sufficient",
+      "threshold": 1,
+      "hidden": true,
+      "description": "廢土沒有百貨公司，你的工作台倒是很忙。\n透過合成製作過 30 種不同的物品。",
+      "reference": "碧血狂殺 2"
+    },
+    {
+      "title": "好大一條！",
+      "event": "big_fish",
+      "threshold": 1,
+      "hidden": true,
+      "description": "釣魚比狩獵安靜得多，只是魚餌的帳單也不小。\n累計釣起 100 條魚（原版釣魚統計）。",
+      "reference": "碧血狂殺 2"
+    },
+    {
+      "title": "淘金熱",
+      "event": "gold_rush",
+      "threshold": 1,
+      "hidden": true,
+      "description": "廢土認的是瓶蓋，你卻挖出了另一種發亮的東西。\n累計成功挖掘 64 個金礦、深板岩金礦或地獄金礦。",
+      "reference": "碧血狂殺 2"
+    },
+    {
+      "title": "修羅",
+      "event": "shura",
+      "threshold": 1,
+      "hidden": true,
+      "description": "當敵人開始害怕你的腳步聲，醫療部終於相信你不需要掛號。\n在不死亡的情況下連續擊殺 300 隻殭屍。",
+      "reference": "隻狼：暗影雙死"
+    },
+    {
+      "title": "鋼鐵之軀",
+      "event": "iron_body",
+      "threshold": 1,
+      "hidden": true,
+      "description": "盾牌上的每一道刮痕，都是你還能回家的證明。\n累計以盾牌成功格擋至少 500 點傷害（原版格擋統計）。",
+      "reference": "對馬戰鬼"
+    },
+    {
+      "title": "癲火之王",
+      "event": "frenzied_flame",
+      "threshold": 1,
+      "hidden": true,
+      "description": "熄滅火焰以前，先確認自己不是最後一根柴薪。\n累計擊殺 100 隻正在燃燒的殭屍。",
+      "reference": "艾爾登法環"
     }
   ]
 }

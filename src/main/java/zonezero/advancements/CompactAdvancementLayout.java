@@ -51,8 +51,8 @@ public final class CompactAdvancementLayout {
                     || !occupied.add(point))
                 throw new IllegalStateException("Incorrect compact layout for " + holder.id());
         }
-        if (occupied.size() != SLOTS.size() || occupied.size() != 212)
+        if (occupied.size() != SLOTS.size() || occupied.size() != 228)
             throw new IllegalStateException("Incomplete compact layout: " + occupied.size());
-        LogUtils.getLogger().info("ZoneZero test: verified all 212 unique compact positions.");
+        LogUtils.getLogger().info("ZoneZero test: verified all 228 unique compact positions.");
     }
 }

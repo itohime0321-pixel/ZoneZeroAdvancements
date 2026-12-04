@@ -60,7 +60,7 @@ final class GunKillBridge {
     private static void onKill(Event event) {
         if (!enabled) return;
         try {
-            if (side.invoke(event)!=LogicalSide.SERVER || !Boolean.TRUE.equals(headShot.invoke(event))) return;
+            if (side.invoke(event)!=LogicalSide.SERVER) return;
             if (!(attacker.invoke(event) instanceof ServerPlayer player)
                     || !(killed.invoke(event) instanceof LivingEntity victim)
                     || player==victim || player.getServer()==null || !player.getServer().isSameThread()
@@ -76,7 +76,9 @@ final class GunKillBridge {
                     actual!=null && (actual==normal || actual==piercing),
                     mark.tick()==player.getServer().overworld().getGameTime())) {
                 DEATHS.remove(victim);
-                ZoneZeroAdvancements.recordExternal(player,"gun_headshot_kill");
+                ZoneZeroAdvancements.confirmedGunKill(player,victim,actual);
+                if (Boolean.TRUE.equals(headShot.invoke(event)))
+                    ZoneZeroAdvancements.recordExternal(player,"gun_headshot_kill");
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             if (!warned) {
