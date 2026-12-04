@@ -138,7 +138,7 @@
       "hidden": true
     },
     {
-      "title": "醫療部的常客",
+      "title": "行走的急救箱",
       "event": "medical_use",
       "threshold": 1000,
       "hidden": true
@@ -237,7 +237,7 @@
       "event": "unarmed_zombie_kill",
       "threshold": 50,
       "hidden": true,
-      "description": "手套不是必要裝備，但醫療部建議你起碼買份保險。\n累計徒手擊殺 50 隻殭屍。",
+      "description": "五十隻都靠拳頭解決了。回家以後，拜託別再用手開瓶蓋。\n累計徒手擊殺 50 隻殭屍。",
       "reference": "Survivor"
     },
     {
@@ -285,7 +285,7 @@
       "event": "barehand_concrete_break",
       "threshold": 1,
       "hidden": true,
-      "description": "工程隊全員失業了，醫療隊則收到一整箱新的手部骨折報告。\n生存模式下雙手皆空，成功拆除一個混凝土方塊。",
+      "description": "別人用鎬拆牆，你用手。現在牆沒了，手也快沒了。\n生存模式下雙手皆空，成功拆除一個混凝土方塊。",
       "reference": "港片迷因（使用者指定）"
     },
     {
@@ -293,7 +293,7 @@
       "event": "unarmed_zombie_kill",
       "threshold": 10,
       "hidden": true,
-      "description": "十個一起來也無妨，醫療部的掛號單還有九張。\n累計徒手擊殺 10 隻殭屍。",
+      "description": "十個一起來也無妨，只是你打完可能連藥瓶都握不住。\n累計徒手擊殺 10 隻殭屍。",
       "reference": "葉問"
     },
     {
@@ -325,7 +325,7 @@
       "event": "faker",
       "threshold": 1,
       "hidden": true,
-      "description": "這也能反殺？觀戰席的醫護人員已經忘了眨眼。\n10 秒內擊殺 3 隻殭屍，每次擊殺時剩餘生命值不超過 10%，且保持存活。"
+      "description": "這也能反殺？！連死神都以為你開了回放。\n10 秒內擊殺 3 隻殭屍，每次擊殺時剩餘生命值不超過 10%，且保持存活。"
     },
     {
       "title": "GG！",
@@ -347,7 +347,7 @@
       "event": "the_part",
       "threshold": 1,
       "hidden": true,
-      "description": "簡報的下一頁沒寫錯，這裡真的會死人。\n首次被禍亂亡靈的恐懼之物或殭屍極限的零號病人擊殺。",
+      "description": "但願那句「應該打得過」沒有寫在墓碑上。\n首次被禍亂亡靈的恐懼之物或殭屍極限的零號病人擊殺。",
       "reference": "Portal 2"
     },
     {
@@ -355,7 +355,7 @@
       "event": "little_rocket_man",
       "threshold": 1,
       "hidden": true,
-      "description": "太空計畫資金不足，只能先把乖乖送上天。\n在主世界 Y≥300 的地面站穩，主手持有任一種乖乖，且未使用創造或飛行。",
+      "description": "沒有火箭，只好靠自己的雙腿把乖乖送上天。\n在主世界 Y≥300 的地面站穩，主手持有任一種乖乖，且未使用創造或飛行。",
       "reference": "Half-Life 2: Episode Two"
     },
     {
@@ -363,7 +363,7 @@
       "event": "no_one_left_behind",
       "threshold": 1,
       "hidden": true,
-      "description": "撤離名單不能有空格。醫療包可以空，隊友不能少。\n在同一次生命中成功救起倒地玩家 10 次。",
+      "description": "藥包可以用光，同行的夥伴不能少。能一起回到庇護所才算贏。\n在同一次生命中成功救起倒地玩家 10 次。",
       "reference": "Mass Effect 2"
     },
     {
@@ -387,7 +387,7 @@
       "event": "courier_bank",
       "threshold": 1,
       "hidden": true,
-      "description": "銀行的保險櫃還沒爆，櫃員的心理防線已經破了。\n物品欄同時持有至少 100 個瓶蓋盒。",
+      "description": "沒有銀行也能富得流油。只是這些瓶蓋壓在背包裡，走路有點吵。\n物品欄同時持有至少 100 個瓶蓋盒。",
       "reference": "Fallout: New Vegas"
     },
     {
@@ -395,7 +395,7 @@
       "event": "skill_arborist",
       "threshold": 1,
       "hidden": true,
-      "description": "連技能樹都長成老樹了，研究員想請你幫忙修枝。\n點滿基因或槍械任一套技能樹。",
+      "description": "末日裡種不活幾棵樹，倒是把自己的技能樹養成了參天大樹。\n點滿基因或槍械任一套技能樹。",
       "reference": "巫師 3：狂獵"
     },
     {
@@ -403,7 +403,7 @@
       "event": "headshot_master",
       "threshold": 1,
       "hidden": true,
-      "description": "研究部建議感染者下次出門先戴安全帽。\n累計完成 50 次經伺服器確認的槍械爆頭擊殺。",
+      "description": "感染者下次出門或許該戴頂安全帽，只可惜它們想不到這一步。\n累計完成 50 次經伺服器確認的槍械爆頭擊殺。",
       "reference": "巫師 3：狂獵"
     },
     {
@@ -411,7 +411,7 @@
       "event": "triple_threat",
       "threshold": 1,
       "hidden": true,
-      "description": "彈藥、刀刃與火藥都列入本次清潔報告。\n10 秒內分別以近戰武器、弓弩箭矢及爆炸傷害各擊殺至少 1 隻殭屍。",
+      "description": "一把刀、一支箭、一聲巨響。廢墟裡的三重奏有點吵。\n10 秒內分別以近戰武器、弓弩箭矢及爆炸傷害各擊殺至少 1 隻殭屍。",
       "reference": "巫師 3：狂獵"
     },
     {
@@ -427,7 +427,7 @@
       "event": "ranged_soldier",
       "threshold": 1,
       "hidden": true,
-      "description": "指揮部認定你很可靠，補給部則有不同意見。\n累計以 TaCZ 槍械或弓弩箭矢擊殺 300 隻殭屍。",
+      "description": "三百隻倒下，今天總算能安心吃飯了。等等，還有彈藥可以用嗎？\n累計以 TaCZ 槍械或弓弩箭矢擊殺 300 隻殭屍。",
       "reference": "電馭叛客 2077"
     },
     {
@@ -451,7 +451,7 @@
       "event": "nightmare_end",
       "threshold": 1,
       "hidden": true,
-      "description": "恐懼與疫情的報告終於可以蓋上結案章。\n分別擊殺禍亂亡靈的恐懼之物及殭屍極限的零號病人。",
+      "description": "這回終於能放心閉上眼睛，至少今晚不用再夢見那兩個傢伙。\n分別擊殺禍亂亡靈的恐懼之物及殭屍極限的零號病人。",
       "reference": "惡靈古堡 4"
     },
     {
@@ -459,7 +459,7 @@
       "event": "music_soothes",
       "threshold": 1,
       "hidden": true,
-      "description": "今晚的安全屋終於有了槍聲以外的背景音樂。\n使用唱片機播放一張唱片。",
+      "description": "今晚的庇護所終於有了槍聲以外的背景音樂。\n使用唱片機播放一張唱片。",
       "reference": "死亡擱淺"
     },
     {
@@ -467,7 +467,7 @@
       "event": "pathfinder",
       "threshold": 1,
       "hidden": true,
-      "description": "這雙靴子走過的路，比物流部的預算還長。\n累計徒步移動 100,000 格（行走、奔跑與蹲走）。",
+      "description": "你走過的廢墟比記得的路還多，靴底卻越來越薄。\n累計徒步移動 100,000 格（行走、奔跑與蹲走）。",
       "reference": "死亡擱淺"
     },
     {
@@ -499,7 +499,7 @@
       "event": "shura",
       "threshold": 1,
       "hidden": true,
-      "description": "當敵人開始害怕你的腳步聲，醫療部終於相信你不需要掛號。\n在不死亡的情況下連續擊殺 300 隻殭屍。",
+      "description": "當感染者開始害怕你的腳步聲，你也開始懷疑自己究竟是哪一邊的。\n在不死亡的情況下連續擊殺 300 隻殭屍。",
       "reference": "隻狼：暗影雙死"
     },
     {

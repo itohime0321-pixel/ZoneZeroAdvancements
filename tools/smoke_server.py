@@ -112,7 +112,7 @@ with LOG.open('wb') as out:
         if len(lines)!=2 or len(ordinary)!=1 or len(hidden)!=1:
             raise AssertionError(f'Expected one chat announcement per ordinary/hidden event, found {lines}')
         if ('新手教學的最後一課：你會死。' not in ordinary[0] or '累計死亡 1 次。' not in ordinary[0]
-                or '工程隊全員失業了' not in hidden[0] or '生存模式下雙手皆空，成功拆除一個混凝土方塊。' not in hidden[0]
+                or '別人用鎬拆牆，你用手。' not in hidden[0] or '生存模式下雙手皆空，成功拆除一個混凝土方塊。' not in hidden[0]
                 or '墓碑負責記錄失敗的草稿' in log):
             raise AssertionError('Expected entire descriptions on the same logical chat line and no root announcement')
         if 'ZoneZero test: verified vanilla announcement formatting, bridge eligibility and scoped silent backfill.' not in log:
