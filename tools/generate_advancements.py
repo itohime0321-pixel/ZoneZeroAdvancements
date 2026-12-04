@@ -11,7 +11,7 @@ def write(name,obj):
  p.parent.mkdir(parents=True,exist_ok=True)
  p.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 def node(name,title,desc,item,parent=None,hidden=False,challenge=False):
- d={'display':{'icon':{'id':item},'title':title,'description':desc,'frame':'challenge' if challenge else 'task','show_toast':parent is not None,'announce_to_chat':False,'hidden':hidden},'criteria':{'milestone':{'trigger':'minecraft:impossible'}}}
+ d={'display':{'icon':{'id':item},'title':title,'description':desc,'frame':'challenge' if challenge else 'task','show_toast':parent is not None,'announce_to_chat':parent is not None,'hidden':hidden},'criteria':{'milestone':{'trigger':'minecraft:impossible'}}}
  if name in icons:
   d['display']['icon']={'id':'minecraft:paper','components':{'minecraft:custom_model_data':icons[name]['model_data']}}
  if parent: d['parent']='zonezero_advancements:'+parent
@@ -47,7 +47,7 @@ for key,thresholds,names,desc,icon in series:
  assert len(names)==len(thresholds)
  all_titles.extend(names)
  for i,(n,t) in enumerate(zip(thresholds,names)):
-  condition={'genetics':f'新投入 {n} 點基因技能點。','guns':f'新投入 {n} 點槍械技能點。','exploration':f'探索玩家可見的第 {n} 區。','economy':f'新增持有相當於 {n} 個瓶蓋的財產。'}[key]
+  condition={'genetics':f'已投入 {n} 點基因技能點。','guns':f'已投入 {n} 點槍械技能點。','exploration':f'探索玩家可見的第 {n} 區。','economy':f'持有相當於 {n} 個瓶蓋的財產。'}[key]
   node(key+'/'+str(n),t,flavor[key][i]+'\n'+condition,icon,'root' if i==0 or key=='exploration' else key+'/'+str(thresholds[i-1]),challenge=i==len(names)-1)
 assert len(all_titles)==len(set(all_titles))
 hidden=json.loads((root/'design/hidden.json').read_text(encoding='utf-8'))['hidden']
@@ -79,7 +79,7 @@ def hidden_condition(key,n):
   'midnight_food':'在遊戲時間 17500～18500 刻之間完成一次進食。',
   'alcohol':f'完成飲用酒類 {n} 次。',
   'herb_thrombosis':'首次因錯誤使用長春花而實際新增或延長血栓。',
-  'both_trees_full':'完成基因與槍械技能樹的全部新投入點數成就。',
+  'both_trees_full':'完成基因與槍械技能樹的全部投入點數成就。',
   'medical_use':f'累計完成使用醫療用品 {n} 次。',
   'session_hours':f'連續在線 {n} 小時。',
   'low_health_teleport':'首次在生命值未滿一顆心時成功使用傳送石撤離。',
@@ -100,10 +100,10 @@ for index,h in enumerate(hidden):
  index_in_chain=thresholds.index(n)
  parent='root' if index_in_chain==0 else 'hidden/'+key+'/'+str(thresholds[index_in_chain-1])
  node('hidden/'+key+'/'+str(n),h['title'],desc,'minecraft:echo_shard',parent,True,False)
-assert len(all_titles)==202
+assert len(all_titles)==211
 assert len(all_titles)==len(set(all_titles))
-assert len(list(out.rglob('*.json')))==203
-print('Generated 202 achievements and one root.')
+assert len(list(out.rglob('*.json')))==212
+print('Generated 211 achievements and one root.')
 
 
 # Fixed slot coordinates in vanilla advancement-grid units (28 x 27 px).
@@ -122,11 +122,13 @@ snake(['guns/'+str(n) for n in data['guns']['thresholds']],11,7,6)
 snake(['economy/'+str(n) for n in data['economy']['thresholds']],11,10,6)
 snake(['exploration/'+str(n) for n in range(1,8)],0,12,17)
 # Group repeated hidden counters in consecutive slots, then unique feats.
-ordered_hidden=[f'hidden/{key}/{n}' for key,values in sorted(hidden_groups.items(),key=lambda item:(len(item[1])==1,item[0])) for n in values]
+new_events=['faker','gg','listen_feel_think','the_part','little_rocket_man','no_one_left_behind','with_friends','still_something','courier_bank']
+ordered_hidden=[f'hidden/{key}/{n}' for key,values in sorted(hidden_groups.items(),key=lambda item:(len(item[1])==1,item[0])) if key not in new_events for n in values]
+ordered_hidden.extend('hidden/'+key+'/1' for key in new_events)
 snake(ordered_hidden,0,13,17)
 assert set(layout)==set(icons)
 assert len(set(layout.values()))==len(layout)
 # Resource outside the data pack namespace; loaded by server mixin once.
 layout_file=root/'build/generated/advancements/zonezero_advancements_layout.properties'
 layout_file.write_text(''.join(f'{path}={x},{y}\n' for path,(x,y) in sorted(layout.items())),encoding='ascii')
-print('Generated compact 17-column grid for all 203 definitions.')
+print('Generated compact 17-column grid for all 212 definitions.')

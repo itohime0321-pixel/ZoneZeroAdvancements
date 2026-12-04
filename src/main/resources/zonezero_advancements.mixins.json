@@ -11,7 +11,9 @@
     "MedicineFunctionMixin",
     "BleedOutMixin",
     "BleedOutReviveDataAccessor",
-    "AdvancementLayoutMixin"
+    "AdvancementLayoutMixin",
+    "AdvancementAnnouncementMixin",
+    "BackfillAnnouncementMixin"
   ],
   "injectors": {
     "defaultRequire": 0

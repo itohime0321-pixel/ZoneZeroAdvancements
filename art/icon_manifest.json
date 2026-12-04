@@ -810,5 +810,41 @@
   "hidden/zombie_villager_kill/1": {
     "model_data": 772202,
     "texture": "art/icons/hidden/zombie_villager_kill/1.png"
+  },
+  "hidden/faker/1": {
+    "model_data": 772203,
+    "texture": "art/icons/hidden/faker/1.png"
+  },
+  "hidden/gg/1": {
+    "model_data": 772204,
+    "texture": "art/icons/hidden/gg/1.png"
+  },
+  "hidden/listen_feel_think/1": {
+    "model_data": 772205,
+    "texture": "art/icons/hidden/listen_feel_think/1.png"
+  },
+  "hidden/the_part/1": {
+    "model_data": 772206,
+    "texture": "art/icons/hidden/the_part/1.png"
+  },
+  "hidden/little_rocket_man/1": {
+    "model_data": 772207,
+    "texture": "art/icons/hidden/little_rocket_man/1.png"
+  },
+  "hidden/no_one_left_behind/1": {
+    "model_data": 772208,
+    "texture": "art/icons/hidden/no_one_left_behind/1.png"
+  },
+  "hidden/with_friends/1": {
+    "model_data": 772209,
+    "texture": "art/icons/hidden/with_friends/1.png"
+  },
+  "hidden/still_something/1": {
+    "model_data": 772210,
+    "texture": "art/icons/hidden/still_something/1.png"
+  },
+  "hidden/courier_bank/1": {
+    "model_data": 772211,
+    "texture": "art/icons/hidden/courier_bank/1.png"
   }
 }

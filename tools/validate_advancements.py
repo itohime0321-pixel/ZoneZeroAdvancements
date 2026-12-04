@@ -3,20 +3,20 @@ import json, zipfile, struct, zlib
 root=Path(__file__).resolve().parents[1]
 d=root/'build/generated/advancements/data/zonezero_advancements/advancement'
 files={str(p.relative_to(d).with_suffix('')).replace('\\','/'):json.loads(p.read_text(encoding='utf-8')) for p in d.rglob('*.json')}
-assert len(files)==203
-assert len({f['display']['title'] for f in files.values()})==203
-assert len({f['display']['description'] for f in files.values()})==203
-# All 202 achievement intros have a distinct flavor line and a separate, explicit condition.
+assert len(files)==212
+assert len({f['display']['title'] for f in files.values()})==212
+assert len({f['display']['description'] for f in files.values()})==212
+# All 211 achievement intros have a distinct flavor line and a separate, explicit condition.
 for key,f in files.items():
  if key!='root':
   lines=f['display']['description'].splitlines()
   assert len(lines)==2 and all(line.strip() for line in lines),key
-assert len({f['display']['description'].splitlines()[0] for k,f in files.items() if k!='root'})==202
-assert sum(f['display']['hidden'] for f in files.values())==46
+assert len({f['display']['description'].splitlines()[0] for k,f in files.items() if k!='root'})==211
+assert sum(f['display']['hidden'] for f in files.values())==55
 for key,v in files.items():
- # The server sends one custom announcement (title + visible description).
- # Suppress vanilla's extra copy, while preserving toasts for all actual achievements.
- assert v['display']['announce_to_chat'] is False,key
+ # Vanilla announcement eligibility is required for event-based Discord bridges.
+ # The standard formatter is changed by the server mixin; the root stays silent.
+ assert v['display']['announce_to_chat']==(key!='root'),key
  assert v['display']['show_toast']==(key!='root'),key
  if 'parent' in v: assert v['parent'].split(':',1)[1] in files
  assert v['criteria']['milestone']['trigger']==('minecraft:tick' if key=='root' else 'minecraft:impossible')
@@ -37,15 +37,24 @@ hk={
  'revive_other/1':'英雄本色',
  'long_range_arrow_kill/1':'一支穿雲箭',
  'zombie_villager_kill/1':'無間道',
+ 'faker/1':'FAKER，What was that！！',
+ 'gg/1':'GG！',
+ 'listen_feel_think/1':'傾聽……感受……思考……',
+ 'the_part/1':'The Part Where He Kills You',
+ 'little_rocket_man/1':'Little Rocket Man',
+ 'no_one_left_behind/1':'No One Left Behind',
+ 'with_friends/1':'With Friends Like these...',
+ 'still_something/1':'STILL SOMETHING TO PROVE',
+ 'courier_bank/1':'The Courier Who Broke the Bank',
 }
 assert all(files['hidden/'+key]['display']['hidden'] and files['hidden/'+key]['display']['title']==title for key,title in hk.items())
 tag=json.loads((root/'src/main/resources/data/zonezero_advancements/tags/block/concrete.json').read_text())
 assert not tag['replace']
 assert set(tag['values'])=={'minecraft:'+color+'_concrete' for color in 'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split()}
 manifest=json.loads((root/'art/icon_manifest.json').read_text())
-assert len(manifest)==203
+assert len(manifest)==212
 assert set(manifest)==set(files)
-assert {v['model_data'] for v in manifest.values()}==set(range(772000,772203))
+assert {v['model_data'] for v in manifest.values()}==set(range(772000,772212))
 assert all('death/'+str(n) in manifest for n in [1,10,30,50,75,100,150,200,250,300,350,400,450,486,500,550,600,650,700,750,800,850,900,950,1000])
 assert {p.relative_to(root).as_posix() for p in (root/'art/icons').rglob('*.png')}=={e['texture'] for e in manifest.values()}
 # Decode RGBA PNG scanlines using only the Python standard library, so CI
@@ -88,7 +97,7 @@ def png_palette(data):
 assert all(k in manifest for k,v in files.items() if v['display']['hidden'])
 palette=set()
 with zipfile.ZipFile(root/'build/distributions/ZoneZeroAdvancements-Icons.zip') as z:
- assert len([n for n in z.namelist() if n.endswith('.png')])==203
+ assert len([n for n in z.namelist() if n.endswith('.png')])==212
  for key,entry in manifest.items():
   assert files[key]['display']['icon']['components']['minecraft:custom_model_data']==entry['model_data']
   data=z.read('assets/zonezero_advancements/textures/item/achievement/'+key.replace('/','_')+'.png')
@@ -99,13 +108,13 @@ with zipfile.ZipFile(root/'build/distributions/ZoneZeroAdvancements-Icons.zip') 
   model=json.loads(z.read('assets/zonezero_advancements/models/item/achievement/'+key.replace('/','_')+'.json'))
   assert model['textures']['layer0']=='zonezero_advancements:item/achievement/'+key.replace('/','_')
  overrides=json.loads(z.read('assets/minecraft/models/item/paper.json'))['overrides']
- assert len(overrides)==406
+ assert len(overrides)==424
  for i,(key,entry) in enumerate(sorted(manifest.items(),key=lambda x:x[1]['model_data'])):
   assert overrides[2*i]=={'predicate':{'custom_model_data':entry['model_data']},'model':'zonezero_advancements:item/achievement/'+key.replace('/','_')}
   assert overrides[2*i+1]=={'predicate':{'custom_model_data':entry['model_data']+0.5},'model':'zonezero_advancements:item/plain_paper'}
 assert len(palette)<=32, f'Shared palette has {len(palette)} entries (including transparency)'
 print(f'Palette: {len(palette)-1} opaque colors + transparency.')
-print('PASS: 202 achievements, 46 hidden, no duplicate names/descriptions, 100 kill thresholds, 7 zones, 203 linked 32x32 PNGs (202 achievements + root), max 32 shared colors.')
+print('PASS: 211 achievements, 55 hidden, no duplicate names/descriptions, 100 kill thresholds, 7 zones, 212 linked 32x32 PNGs (211 achievements + root), max 32 shared colors.')
 
 # Every real relationship is adjacent, and no independent achievement is
 # attached to another independent achievement for visual purposes.
@@ -113,9 +122,9 @@ layout={}
 for line in (root/'build/generated/advancements/zonezero_advancements_layout.properties').read_text().splitlines():
  key,xy=line.split('=')
  layout[key]=tuple(map(int,xy.split(',')))
-assert set(layout)==set(files) and len(set(layout.values()))==203
+assert set(layout)==set(files) and len(set(layout.values()))==212
 assert layout['root']==(0,0)
-assert max(x for x,y in layout.values())<=16 and max(y for x,y in layout.values())<=15
+assert max(x for x,y in layout.values())<=16 and max(y for x,y in layout.values())<=16
 assert all(files[f'exploration/{n}']['parent']=='zonezero_advancements:root' for n in range(1,8))
 for key,f in files.items():
  parent=f.get('parent','').split(':')[-1]

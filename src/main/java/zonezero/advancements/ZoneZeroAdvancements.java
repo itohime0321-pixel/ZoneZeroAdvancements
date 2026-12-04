@@ -2,9 +2,11 @@ package zonezero.advancements;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.DisplayInfo;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.stats.Stats;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -28,7 +30,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -57,6 +58,10 @@ public final class ZoneZeroAdvancements {
         Map.entry("low_health_teleport",new int[]{1}),Map.entry("herb_thrombosis",new int[]{1}),
         Map.entry("medical_use",new int[]{1000}));
     private static final Map<UUID,ArrayDeque<Long>> ZOMBIE_BURSTS=new HashMap<>();
+    private static final Map<UUID,ArrayDeque<Long>> FAKER_BURSTS=new HashMap<>();
+    // Only the exact display of a synchronously backfilled award is muted.
+    private static final ThreadLocal<Boolean> BACKFILL=new ThreadLocal<>();
+    private static final ThreadLocal<DisplayInfo> SILENT_DISPLAY=new ThreadLocal<>();
     private static final Map<UUID,Long> SESSIONS=new HashMap<>();
     private static final Map<UUID,Pair> LAST_KILLS=new HashMap<>(), LAST_DEATHS=new HashMap<>();
     private record Pair(UUID other,long tick) {}
@@ -72,7 +77,6 @@ public final class ZoneZeroAdvancements {
         NeoForge.EVENT_BUS.addListener(this::onTick);
         GunKillBridge.register();
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(this::onAdvancementEarned);
     }
     private void onServerStarted(ServerStartedEvent event) {
         // CI boots without a connected player; proactively load the game-mode class for mixin validation.
@@ -88,38 +92,29 @@ public final class ZoneZeroAdvancements {
         if (Boolean.getBoolean("zonezero.verifyChatAnnouncements"))
             verifyChatAnnouncements(event.getServer());
     }
-    /**
-     * NeoForge fires this event once the advancement requirements become complete,
-     * independent of the display's vanilla announce_to_chat setting.
-     * Access only our own namespace, skip the invisible bootstrap root, and respect
-     * the world gamerule. This also covers an administrator's manual grant.
-     */
-    private void onAdvancementEarned(AdvancementEvent.AdvancementEarnEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p)) return;
-        AdvancementHolder earned=event.getAdvancement();
-        if (!MOD.equals(earned.id().getNamespace()) || earned.id().getPath().equals("root")) return;
-        var server=p.getServer();
-        if (server==null || !p.level().getGameRules().getBoolean(GameRules.RULE_ANNOUNCE_ADVANCEMENTS)) return;
-        earned.value().display().ifPresent(display -> {
-            server.getPlayerList().broadcastSystemMessage(formatAnnouncement(p.getDisplayName(),display),false);
-        });
+    /** Called by the vanilla announcement formatter, not a second event broadcast. */
+    public static boolean isOwnAnnouncement(AdvancementHolder holder) {
+        return MOD.equals(holder.id().getNamespace()) && !holder.id().getPath().equals("root");
+    }
+    public static boolean isSilentDisplay(DisplayInfo display) {
+        return display!=null && display==SILENT_DISPLAY.get();
     }
     /** Vanilla-style green bracketed title; white description, one naturally wrapped entry. */
-    private static Component formatAnnouncement(Component playerName, net.minecraft.advancements.DisplayInfo display) {
+    public static MutableComponent formatAnnouncement(Component playerName, DisplayInfo display) {
         String description=display.getDescription().getString().replace("\r","").replace("\n"," ");
         return Component.empty().append(playerName)
             .append(Component.literal(" 已完成進度 ").withStyle(ChatFormatting.WHITE))
             .append(Component.literal("["+display.getTitle().getString()+"]").withStyle(ChatFormatting.GREEN))
             .append(Component.literal("。"+description).withStyle(ChatFormatting.WHITE));
     }
-    /** Strictly opt-in isolated CI: inject earned events, not persistent player awards. */
+    /** Strictly opt-in isolated CI: exercise vanilla formatter and bridge-visible flag. */
     private static void verifyChatAnnouncements(net.minecraft.server.MinecraftServer server) {
         var fake=net.neoforged.neoforge.common.util.FakePlayerFactory.get(server.overworld(),
             new com.mojang.authlib.GameProfile(UUID.fromString("a62ab996-8b00-4a7c-9e15-2bf775862161"),"ZZ_Chat_Test"));
         var manager=server.getAdvancements();
         var ordinary=Objects.requireNonNull(manager.get(id("death/1")));
         var hidden=Objects.requireNonNull(manager.get(id("hidden/barehand_concrete_break/1")));
-        var preview=formatAnnouncement(fake.getDisplayName(),ordinary.value().display().orElseThrow());
+        var preview=ordinary.value().display().orElseThrow().getType().createAnnouncement(ordinary,fake);
         var segments=preview.getSiblings();
         if (segments.size()!=4
                 || !segments.get(1).getString().equals(" 已完成進度 ")
@@ -133,21 +128,26 @@ public final class ZoneZeroAdvancements {
         LogUtils.getLogger().info("ZoneZero test: verified white prefix, green bracketed title, white description.");
         var root=Objects.requireNonNull(manager.get(id("root")));
         var unrelated=Objects.requireNonNull(manager.get(ResourceLocation.fromNamespaceAndPath("minecraft","story/root")));
-        var rule=server.overworld().getGameRules().getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS);
-        boolean previous=rule.get();
+        DisplayInfo ordinaryDisplay=ordinary.value().display().orElseThrow();
+        DisplayInfo hiddenDisplay=hidden.value().display().orElseThrow();
+        DisplayInfo otherDisplay=unrelated.value().display().orElseThrow();
+        boolean otherFlag=otherDisplay.shouldAnnounceChat();
+        if (!ordinaryDisplay.shouldAnnounceChat() || !hiddenDisplay.shouldAnnounceChat()
+                || root.value().display().orElseThrow().shouldAnnounceChat())
+            throw new IllegalStateException("Incorrect advancement announcement eligibility");
+        SILENT_DISPLAY.set(ordinaryDisplay);
         try {
-            rule.set(true,server);
-            NeoForge.EVENT_BUS.post(new AdvancementEvent.AdvancementEarnEvent(fake,ordinary));
-            NeoForge.EVENT_BUS.post(new AdvancementEvent.AdvancementEarnEvent(fake,hidden));
-            NeoForge.EVENT_BUS.post(new AdvancementEvent.AdvancementEarnEvent(fake,root));
-            NeoForge.EVENT_BUS.post(new AdvancementEvent.AdvancementEarnEvent(fake,unrelated));
-            rule.set(false,server);
-            // If gamerule is ignored this would print a duplicate ordinary announcement.
-            NeoForge.EVENT_BUS.post(new AdvancementEvent.AdvancementEarnEvent(fake,ordinary));
-        } finally {
-            rule.set(previous,server);
-        }
-        LogUtils.getLogger().info("ZoneZero test: sent ordinary, hidden, root, unrelated and muted advancement events.");
+            if (ordinaryDisplay.shouldAnnounceChat() || !hiddenDisplay.shouldAnnounceChat()
+                    || otherDisplay.shouldAnnounceChat()!=otherFlag)
+                throw new IllegalStateException("Historical award muting must affect only its own display");
+        } finally { SILENT_DISPLAY.remove(); }
+        if (!ordinaryDisplay.shouldAnnounceChat())
+            throw new IllegalStateException("Historical award muting leaked");
+        if (otherDisplay.getType().createAnnouncement(unrelated,fake).getString().contains(" 已完成進度 "))
+            throw new IllegalStateException("Unrelated advancement was reformatted");
+        server.getPlayerList().broadcastSystemMessage(preview,false);
+        server.getPlayerList().broadcastSystemMessage(hiddenDisplay.getType().createAnnouncement(hidden,fake),false);
+        LogUtils.getLogger().info("ZoneZero test: verified vanilla announcement formatting, bridge eligibility and scoped silent backfill.");
     }
     private static ResourceLocation id(String path) {return ResourceLocation.fromNamespaceAndPath(MOD,path);}
     private static void loadConfiguration() {
@@ -188,14 +188,24 @@ public final class ZoneZeroAdvancements {
         int[] thresholds=EXTERNAL.get(event);
         if (player==null || thresholds==null || player.getServer()==null || !player.getServer().isSameThread()) return false;
         record(player,event,thresholds);
+        if (event.equals("revive_other") && add(player,"rescue_streak")>=10)
+            award(player,"hidden/no_one_left_behind/1");
         return true;
     }
     private void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         SESSIONS.put(p.getUUID(),System.nanoTime());
         LAST_POSITION.put(p.getUUID(),new double[]{p.getX(),p.getZ(),zone(p),p.getY()});
-        restoreAwards(p);
-        settle(p);
+        // A returning player can already qualify for dozens of milestones. The real
+        // awards are persisted, but the synchronous vanilla/Discord announcement is muted.
+        BACKFILL.set(true);
+        try {
+            restoreAwards(p);
+            int currentZone=zone(p);
+            if (currentZone>0) award(p,"exploration/"+currentZone);
+            restoreAllZones(p);
+            settle(p);
+        } finally { BACKFILL.remove(); }
     }
     private void onClone(PlayerEvent.Clone event) {
         if (!(event.getEntity() instanceof ServerPlayer target)) return;
@@ -209,7 +219,7 @@ public final class ZoneZeroAdvancements {
     }
     private void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID uuid=event.getEntity().getUUID();
-        SESSIONS.remove(uuid);ZOMBIE_BURSTS.remove(uuid);LAST_POSITION.remove(uuid);LAST_KILLS.remove(uuid);LAST_DEATHS.remove(uuid);
+        SESSIONS.remove(uuid);ZOMBIE_BURSTS.remove(uuid);FAKER_BURSTS.remove(uuid);LAST_POSITION.remove(uuid);LAST_KILLS.remove(uuid);LAST_DEATHS.remove(uuid);
     }
     private static boolean zombie(Entity e) {return e!=null && e.getType().is(ZOMBIES);}
     private static String typeId(Entity e) {return BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString();}
@@ -224,7 +234,11 @@ public final class ZoneZeroAdvancements {
             if (downed) recordExternal(p,"downed_death");
             int deaths=add(p,"deaths"); data(p).putInt("peaceful_ticks",0);
             data(p).putInt("hidden_zombie_survival_streak",0);
+            data(p).putInt("rescue_streak",0);
+            if (killer!=null && Set.of("undead_revamp2:thehorrors","zombie_extreme:zero_patient").contains(typeId(killer)))
+                award(p,"hidden/the_part/1");
             ZOMBIE_BURSTS.remove(p.getUUID());
+            FAKER_BURSTS.remove(p.getUUID());
             milestones(p,"death",deaths,ZoneRules.DEATHS);
             if (zombie(killer)) record(p,"zombie_death",500);
             if (killer!=null && typeId(killer).equals("alexsmobs:centipede_head")) record(p,"centipede_death",1);
@@ -244,6 +258,11 @@ public final class ZoneZeroAdvancements {
             data(p).putInt("peaceful_ticks",0);
             if (matches(LAST_DEATHS.remove(p.getUUID()),victim,tick)) award(p,"hidden/mutual_death/1");
             else LAST_KILLS.put(p.getUUID(),new Pair(victim.getUUID(),tick));
+            if (victim instanceof ServerPlayer opponent && p.isAlive() && !p.isCreative() && !p.isSpectator()
+                    && !opponent.isCreative() && !opponent.isSpectator()
+                    && !(p instanceof net.neoforged.neoforge.common.util.FakePlayer)
+                    && !(opponent instanceof net.neoforged.neoforge.common.util.FakePlayer))
+                award(p,"hidden/gg/1");
             if (victim.getType()==EntityType.VILLAGER) record(p,"villager_kill",1);
             if (victim.getType()==EntityType.ZOMBIE_VILLAGER) award(p,"hidden/zombie_villager_kill/1");
             if (!zombie(victim)) return;
@@ -252,6 +271,8 @@ public final class ZoneZeroAdvancements {
                     && ZoneRules.longRangeArrow(p.distanceToSqr(victim)))
                 award(p,"hidden/long_range_arrow_kill/1");
             record(p,"zombie_survival_streak",50);
+            if (data(p).getInt("hidden_zombie_survival_streak")>=100)
+                award(p,"hidden/still_something/1");
             if (victim.isOnFire()) record(p,"burning_zombie_kill",25);
             if (victim.level().dimension().equals(Level.OVERWORLD)) {
                 if (ZoneRules.fullMoonNight(victim.level().getDayTime())) record(p,"full_moon_zombie_kill",20);
@@ -272,6 +293,15 @@ public final class ZoneZeroAdvancements {
                 else if (p.getMainHandItem().is(MELEE)) record(p,"melee_zombie_kill",1000);
             }
             if (p.getHealth()<2.0F) record(p,"low_health_zombie_kill",1);
+            if (!done(p,"hidden/faker/1") && p.isAlive() && !p.isCreative() && !p.isSpectator()
+                    && !(p instanceof net.neoforged.neoforge.common.util.FakePlayer)
+                    && ZoneRules.fakerHealth(p.getHealth(),p.getMaxHealth()) && p.getServer()!=null) {
+                var burst=FAKER_BURSTS.computeIfAbsent(p.getUUID(),k->new ArrayDeque<>());
+                if (ZoneRules.addBurstKill(burst,p.getServer().overworld().getGameTime(),3)) {
+                    award(p,"hidden/faker/1");
+                    FAKER_BURSTS.remove(p.getUUID());
+                }
+            }
             if (zone(victim)==7 && zone(p)==7) record(p,"zone7_zombie_kill",1000);
         }
     }
@@ -312,9 +342,7 @@ public final class ZoneZeroAdvancements {
         boolean movedVertically=Math.abs(previous[3]-p.getY())>0.1;
         if (zone>0 && (previous[2]!=zone || moved)) {
             award(p,"exploration/"+zone);
-            boolean all=true;
-            for (int n=1;n<=7;n++) if (!done(p,"exploration/"+n)) {all=false;break;}
-            if (all) award(p,"hidden/all_zones/7");
+            restoreAllZones(p);
         }
         if ((moved || movedVertically) && p.level().dimension().equals(Level.OVERWORLD)
                 && p.getY()>=300 && p.onGround() && !p.isSpectator() && !p.getAbilities().flying)
@@ -326,45 +354,102 @@ public final class ZoneZeroAdvancements {
         if(start!=null && System.nanoTime()-start>=8L*60*60*1_000_000_000L) award(p,"hidden/session_hours/8");
     }
     private static void settle(ServerPlayer p) {
-        CompoundTag d=data(p);
-        int genetics=checkSkill(p,"genetics","zonezero","genetics",ZoneRules.GENETICS);
-        int guns=checkSkill(p,"guns","tacz_skill_tree","tacz",ZoneRules.GUNS);
-        if(genetics>=46 && guns>=93) award(p,"hidden/both_trees_full/1");
-        // Record a bootstrap baseline, not the player's pre-installation wealth.
-        long caps=0;
+        checkSkill(p,"genetics","zonezero","genetics",ZoneRules.GENETICS);
+        checkSkill(p,"guns","tacz_skill_tree","tacz",ZoneRules.GUNS);
+        if(done(p,"genetics/46") && done(p,"guns/93")) award(p,"hidden/both_trees_full/1");
+        // Only count verified inventory holdings; never consume anything.
+        long caps=0,boxes=0;
         for (int i=0;i<p.getInventory().getContainerSize();i++) {
             ItemStack stack=p.getInventory().getItem(i);
             if(stack.isEmpty()) continue;
             String item=BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
             if(item.equals(CAP)) caps+=stack.getCount();
-            else if(item.equals(BOX)) caps+=(long)stack.getCount()*boxValue;
+            else if(item.equals(BOX)) {
+                boxes+=stack.getCount();
+                caps+=(long)stack.getCount()*boxValue;
+            }
         }
-        if(!d.contains("caps_base") || !d.contains("caps_box_value") || d.getInt("caps_box_value")!=boxValue) {
-            d.putLong("caps_base",caps);
-            d.putInt("caps_box_value",boxValue);
+        for(int n:ZoneRules.ECONOMY) if(caps>=n) award(p,"economy/"+n);
+        if (boxes>=100) award(p,"hidden/courier_bank/1");
+        if (done(p,"hidden/all_zones/7") && done(p,"hidden/peaceful_game_day/1"))
+            award(p,"hidden/listen_feel_think/1");
+        if (p.isAlive() && !p.isCreative() && !p.isSpectator()
+                && !(p instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
+            if (p.level().dimension().equals(Level.OVERWORLD) && p.getY()>=300
+                    && p.onGround() && !p.getAbilities().flying
+                    && GUAI.contains(BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString()))
+                award(p,"hidden/little_rocket_man/1");
+            // Only check once per settle (5 seconds); stop as soon as five nearby players qualify.
+            if (!done(p,"hidden/with_friends/1") && p.getServer()!=null) {
+                int nearby=0;
+                for (ServerPlayer other:p.getServer().getPlayerList().getPlayers()) {
+                    if (other==p || !other.isAlive() || other.isCreative() || other.isSpectator()
+                            || other instanceof net.neoforged.neoforge.common.util.FakePlayer
+                            || other.level()!=p.level() || p.distanceToSqr(other)>256) continue;
+                    if (++nearby>=5) {
+                        award(p,"hidden/with_friends/1");
+                        break;
+                    }
+                }
+            }
         }
-        long base=Math.min(d.getLong("caps_base"),caps);
-        d.putLong("caps_base",base);
-        for(int n:ZoneRules.ECONOMY) if(caps-base>=n) award(p,"economy/"+n);
         if(done(p,"death/1000") && done(p,"zombie/10000") && done(p,"genetics/46") && done(p,"guns/93"))
             award(p,"hidden/core_complete/1");
     }
-    private static void restoreAwards(ServerPlayer p) {
-        // Recover only our own post-install counters, not vanilla historical stats.
-        CompoundTag d=data(p);
-        milestones(p,"death",d.getInt("deaths"),ZoneRules.DEATHS);
-        int kills=d.getInt("zombie_kills");
-        for(int n=100;n<=Math.min(kills,10000);n+=100) award(p,"zombie/"+n);
+    private static void restoreAllZones(ServerPlayer p) {
+        for (int n=1;n<=7;n++) if (!done(p,"exploration/"+n)) return;
+        award(p,"hidden/all_zones/7");
     }
-    private static int checkSkill(ServerPlayer p,String path,String namespace,String category,int[] thresholds) {
+    private static void restoreAwards(ServerPlayer p) {
+        // Vanilla statistics are lifetime totals, so merge with max rather than
+        // add (which would double-count every post-install event).
+        CompoundTag d=data(p);
+        int deaths=ZoneRules.mergeCounter(d.getInt("deaths"),p.getStats().getValue(Stats.CUSTOM,Stats.DEATHS));
+        long historicalKills=0;
+        for (EntityType<?> type:BuiltInRegistries.ENTITY_TYPE) {
+            if(type.is(ZOMBIES)) historicalKills+=Math.max(0,p.getStats().getValue(Stats.ENTITY_KILLED,type));
+        }
+        int kills=ZoneRules.mergeCounter(d.getInt("zombie_kills"),(int)Math.min(Integer.MAX_VALUE,historicalKills));
+        d.putInt("deaths",deaths);
+        d.putInt("zombie_kills",kills);
+        milestones(p,"death",deaths,ZoneRules.DEATHS);
+        for(int n=100;n<=Math.min(kills,10000);n+=100) award(p,"zombie/"+n);
+        for (var entry:EXTERNAL.entrySet()) restoreHidden(p,entry.getKey(),entry.getValue());
+        restoreHidden(p,"zombie_death",500);
+        restoreHidden(p,"centipede_death",1);
+        restoreHidden(p,"player_death",1);
+        restoreHidden(p,"fall_death",1);
+        restoreHidden(p,"drown_death",1);
+        restoreHidden(p,"fire_death",1);
+        restoreHidden(p,"unarmed_zombie_kill",1,10,50);
+        restoreHidden(p,"melee_zombie_kill",1000);
+        restoreHidden(p,"low_health_zombie_kill",1);
+        restoreHidden(p,"zone7_zombie_kill",1000);
+        restoreHidden(p,"alcohol",1,100);
+        restoreHidden(p,"zombie_survival_streak",50);
+        if (d.getInt("hidden_zombie_survival_streak")>=100) award(p,"hidden/still_something/1");
+        if (d.getInt("rescue_streak")>=10) award(p,"hidden/no_one_left_behind/1");
+        restoreHidden(p,"burning_zombie_kill",25);
+        restoreHidden(p,"full_moon_zombie_kill",20);
+        restoreHidden(p,"rain_zombie_kill",10);
+        restoreHidden(p,"villager_kill",1);
+        if (d.getInt("peaceful_ticks")>=24000) award(p,"hidden/peaceful_game_day/1");
+        if (GUAI.stream().anyMatch(b->d.getBoolean("placed_"+b))) award(p,"hidden/guai_place/1");
+        if (GUAI.stream().allMatch(b->d.getBoolean("placed_"+b))) award(p,"hidden/guai_varieties/6");
+    }
+    private static void restoreHidden(ServerPlayer p,String event,int...thresholds) {
+        int count=data(p).getInt("hidden_"+event);
+        milestones(p,"hidden/"+event,count,thresholds);
+    }
+    private static void checkSkill(ServerPlayer p,String path,String namespace,String category,int[] thresholds) {
         Integer actual=SkillsBridge.spent(p,namespace,category);
-        if(actual==null || actual<0) return -1;
-        var d=data(p); String key="skill_base_"+path;
-        int base=d.contains(key)?Math.min(d.getInt(key),actual):actual;
-        d.putInt(key,base);
-        int progress=ZoneRules.newProgress(base,actual);
+        if(actual==null || actual<0) return;
+        var d=data(p); String key="skill_peak_"+path;
+        // The old skill_base_* values intentionally excluded existing points.
+        // Do not subtract them anymore; retain the highest confirmed actual total.
+        int progress=ZoneRules.mergeCounter(d.getInt(key),actual);
+        d.putInt(key,progress);
         milestones(p,path,progress,thresholds);
-        return progress;
     }
     /** Called only by the server block-removal hook after actual successful destruction. */
     public static void barehandConcreteBroken(ServerPlayer p) {
@@ -381,6 +466,16 @@ public final class ZoneZeroAdvancements {
     }
     private static void award(ServerPlayer p,String path) {
         var a=lookup(p,path);
-        if(a!=null && !p.getAdvancements().getOrStartProgress(a).isDone()) p.getAdvancements().award(a,"milestone");
+        if(a==null || p.getAdvancements().getOrStartProgress(a).isDone()) return;
+        if (!Boolean.TRUE.equals(BACKFILL.get())) {
+            p.getAdvancements().award(a,"milestone");
+            return;
+        }
+        DisplayInfo previous=SILENT_DISPLAY.get();
+        SILENT_DISPLAY.set(a.value().display().orElse(null));
+        try { p.getAdvancements().award(a,"milestone"); }
+        finally {
+            if (previous==null) SILENT_DISPLAY.remove(); else SILENT_DISPLAY.set(previous);
+        }
     }
 }

@@ -32,6 +32,10 @@ public final class IntegrationMixinPlugin implements IMixinConfigPlugin {
             return target.equals("net.minecraft.server.level.ServerPlayerGameMode");
         if (mixin.endsWith(".AdvancementLayoutMixin"))
             return target.equals("net.minecraft.server.ServerAdvancementManager");
+        if (mixin.endsWith(".AdvancementAnnouncementMixin"))
+            return target.equals("net.minecraft.advancements.AdvancementType");
+        if (mixin.endsWith(".BackfillAnnouncementMixin"))
+            return target.equals("net.minecraft.advancements.DisplayInfo");
         if (mixin.endsWith(".CompactWidgetMixin"))
             return target.equals("net.minecraft.client.gui.screens.advancements.AdvancementWidget");
         try {

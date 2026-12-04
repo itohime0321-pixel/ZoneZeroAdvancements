@@ -27,10 +27,14 @@ public final class ZoneRules {
     }
     /** Five confirmed kills within a rolling ten-second game-tick window. */
     public static boolean addBurstKill(java.util.ArrayDeque<Long> kills,long now) {
+        return addBurstKill(kills,now,5);
+    }
+    /** Rolling ten-second window, shared by both confirmed-kill achievements. */
+    public static boolean addBurstKill(java.util.ArrayDeque<Long> kills,long now,int required) {
         if (!kills.isEmpty() && now<kills.peekLast()) kills.clear();
         while (!kills.isEmpty() && now-kills.peekFirst()>200) kills.removeFirst();
         kills.addLast(now);
-        return kills.size()>=5;
+        return kills.size()>=required;
     }
     public static boolean newEffectDuration(int before,int after) {
         return before!=-1 && (after==-1 || (after>0 && after>before));
@@ -49,7 +53,10 @@ public final class ZoneRules {
     public static boolean longRangeArrow(double distanceSquared) {
         return Double.isFinite(distanceSquared) && distanceSquared >= 30.0*30.0;
     }
-    public static int newProgress(int initial, int current) {
-        return Math.max(0,current - Math.max(0,initial));
+    public static int mergeCounter(int saved,int verified) {
+        return Math.max(0,Math.max(saved,verified));
+    }
+    public static boolean fakerHealth(float health,float max) {
+        return Float.isFinite(health) && Float.isFinite(max) && max>0 && health>0 && health<=max*0.10F;
     }
 }

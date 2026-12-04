@@ -97,11 +97,11 @@ with LOG.open('wb') as out:
         if 'ZoneZero: concrete-break hook applied.' not in text():
             raise AssertionError('Concrete block-removal mixin did not apply')
         print('PASS: concrete-break hook actually applied on NeoForge.',flush=True)
-        if 'ZoneZero test: verified all 203 unique compact positions.' not in text():
+        if 'ZoneZero test: verified all 212 unique compact positions.' not in text():
             raise AssertionError('Compact layout was not actually applied to all loaded advancement definitions')
-        print('PASS: actual server applied all 203 compact coordinates.',flush=True)
-        # The test-only server posts two visible completed events, plus root,
-        # another namespace and a repeat while announceAdvancements is false.
+        print('PASS: actual server applied all 212 compact coordinates.',flush=True)
+        # CI exercises the actual vanilla formatter and checks the flag
+        # inspected by the Discord bridge, including scoped history muting.
         # Only two chat announcements should appear, each with its full description.
         log=text()
         if 'ZoneZero test: verified white prefix, green bracketed title, white description.' not in log:
@@ -115,17 +115,19 @@ with LOG.open('wb') as out:
                 or '工程隊全員失業了' not in hidden[0] or '生存模式下雙手皆空，成功拆除一個混凝土方塊。' not in hidden[0]
                 or '墓碑負責記錄失敗的草稿' in log):
             raise AssertionError('Expected entire descriptions on the same logical chat line and no root announcement')
-        print('PASS: one chat entry per ordinary/hidden achievement; full title, description and condition; root, other mods and disabled gamerule excluded.',flush=True)
+        if 'ZoneZero test: verified vanilla announcement formatting, bridge eligibility and scoped silent backfill.' not in log:
+            raise AssertionError('Vanilla announcement compatibility or silent backfill not verified')
+        print('PASS: one vanilla-formatted entry per ordinary/hidden achievement, bridge eligibility, root mute and scoped backfill.',flush=True)
         print(f'PASS: actual NeoForge server loaded {EXPECTED} ZoneZero advancement definitions, including root.',flush=True)
         print('RCON list:',result,flush=True)
         packs=rcon('datapack list enabled')
         print('Enabled data packs:',packs,flush=True)
         if 'zonezero' not in packs.lower() and 'mod' not in packs.lower():
             raise AssertionError('Expected mod datapack not listed')
-        before=text().count('ZoneZero: applied compact coordinates to 203 nodes.')
+        before=text().count('ZoneZero: applied compact coordinates to 212 nodes.')
         rcon('reload')
         deadline=time.monotonic()+60
-        while text().count('ZoneZero: applied compact coordinates to 203 nodes.')<=before:
+        while text().count('ZoneZero: applied compact coordinates to 212 nodes.')<=before:
             if time.monotonic()>=deadline:raise AssertionError('Compact layout missing after datapack reload')
             time.sleep(1)
         print('PASS: compact positions also applied after datapack reload.',flush=True)

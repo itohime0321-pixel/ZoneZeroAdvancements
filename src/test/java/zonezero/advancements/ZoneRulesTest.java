@@ -16,11 +16,22 @@ public final class ZoneRulesTest {
         eq(ZoneRules.zone(300,300),2);
         eq(ZoneRules.zone(-300,-300),2);
         eq(ZoneRules.zone(Double.NaN,0),0);
-        eq(ZoneRules.newProgress(20,20),0);
-        eq(ZoneRules.newProgress(20,30),10);
-        eq(ZoneRules.newProgress(20,10),0);
-        eq(ZoneRules.newProgress(0,46),46);
-        eq(ZoneRules.newProgress(0,93),93);
+        eq(ZoneRules.mergeCounter(0,46),46);
+        eq(ZoneRules.mergeCounter(20,93),93);
+        eq(ZoneRules.mergeCounter(93,10),93);
+        eq(ZoneRules.mergeCounter(100,100),100);
+        eq(ZoneRules.mergeCounter(-1,-1),0);
+        if (!ZoneRules.fakerHealth(2,20) || ZoneRules.fakerHealth(2.01F,20)
+                || ZoneRules.fakerHealth(0,20) || ZoneRules.fakerHealth(1,0)
+                || ZoneRules.fakerHealth(Float.NaN,20))
+            throw new AssertionError("Faker health boundaries");
+        var faker=new java.util.ArrayDeque<Long>();
+        if (ZoneRules.addBurstKill(faker,0,3) || ZoneRules.addBurstKill(faker,100,3)
+                || !ZoneRules.addBurstKill(faker,200,3))
+            throw new AssertionError("Faker qualifying burst");
+        faker.clear();
+        if (ZoneRules.addBurstKill(faker,0,3) || ZoneRules.addBurstKill(faker,100,3)
+                || ZoneRules.addBurstKill(faker,201,3)) throw new AssertionError("Faker expired burst");
         if (ZoneRules.fullMoonNight(12999) || !ZoneRules.fullMoonNight(13000)
                 || !ZoneRules.fullMoonNight(22999) || ZoneRules.fullMoonNight(23000)
                 || ZoneRules.fullMoonNight(24000+18000)
@@ -53,6 +64,6 @@ public final class ZoneRulesTest {
         if (ZoneRules.longRangeArrow(29.999*29.999) || !ZoneRules.longRangeArrow(900)
                 || !ZoneRules.longRangeArrow(2500) || ZoneRules.longRangeArrow(Double.NaN))
             throw new AssertionError("arrow distance boundary");
-        System.out.println("PASS: seven radial boundaries and fresh skill point baselines, full moon nights and rolling bursts, confirmed headshots and completed rescues, empty-hand concrete breaks and arrow distance");
+        System.out.println("PASS: seven radial boundaries and historical counter merges and Faker boundaries, full moon nights and rolling bursts, confirmed headshots and completed rescues, empty-hand concrete breaks and arrow distance");
     }
 }

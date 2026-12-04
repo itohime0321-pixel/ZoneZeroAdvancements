@@ -319,6 +319,76 @@
       "hidden": true,
       "description": "身份查清了，原來他以前也是做生意的。可惜現在只肯收腦袋。\n首次擊殺殭屍村民。",
       "reference": "無間道"
+    },
+    {
+      "title": "FAKER，What was that！！",
+      "event": "faker",
+      "threshold": 1,
+      "hidden": true,
+      "description": "這也能反殺？觀戰席的醫護人員已經忘了眨眼。\n10 秒內擊殺 3 隻殭屍，每次擊殺時剩餘生命值不超過 10%，且保持存活。"
+    },
+    {
+      "title": "GG！",
+      "event": "gg",
+      "threshold": 1,
+      "hidden": true,
+      "description": "勝負已分。希望下一次見面時，你們是同一隊。\n生存模式下首次擊殺另一名非創造、非旁觀的玩家。"
+    },
+    {
+      "title": "傾聽……感受……思考……",
+      "event": "listen_feel_think",
+      "threshold": 1,
+      "hidden": true,
+      "description": "廢土的聲音並不只有槍響。願你仍記得自己為何而前行。\n完成七個探索區，並達成連續一天未擊殺生物的成就。",
+      "reference": "Final Fantasy XIV"
+    },
+    {
+      "title": "The Part Where He Kills You",
+      "event": "the_part",
+      "threshold": 1,
+      "hidden": true,
+      "description": "簡報的下一頁沒寫錯，這裡真的會死人。\n首次被禍亂亡靈的恐懼之物或殭屍極限的零號病人擊殺。",
+      "reference": "Portal 2"
+    },
+    {
+      "title": "Little Rocket Man",
+      "event": "little_rocket_man",
+      "threshold": 1,
+      "hidden": true,
+      "description": "太空計畫資金不足，只能先把乖乖送上天。\n在主世界 Y≥300 的地面站穩，主手持有任一種乖乖，且未使用創造或飛行。",
+      "reference": "Half-Life 2: Episode Two"
+    },
+    {
+      "title": "No One Left Behind",
+      "event": "no_one_left_behind",
+      "threshold": 1,
+      "hidden": true,
+      "description": "撤離名單不能有空格。醫療包可以空，隊友不能少。\n在同一次生命中成功救起倒地玩家 10 次。",
+      "reference": "Mass Effect 2"
+    },
+    {
+      "title": "With Friends Like these...",
+      "event": "with_friends",
+      "threshold": 1,
+      "hidden": true,
+      "description": "六個人一起出門，至少有人可以負責報錯方向。\n與至少 5 名其他存活的非創造、非旁觀玩家聚在同一維度 16 格內。",
+      "reference": "Team Fortress 2"
+    },
+    {
+      "title": "STILL SOMETHING TO PROVE",
+      "event": "still_something",
+      "threshold": 1,
+      "hidden": true,
+      "description": "五十隻只是熱身，感染者開始要求換場。\n在不死亡的情況下連續討伐 100 隻殭屍。",
+      "reference": "Left 4 Dead 2"
+    },
+    {
+      "title": "The Courier Who Broke the Bank",
+      "event": "courier_bank",
+      "threshold": 1,
+      "hidden": true,
+      "description": "銀行的保險櫃還沒爆，櫃員的心理防線已經破了。\n物品欄同時持有至少 100 個瓶蓋盒。",
+      "reference": "Fallout: New Vegas"
     }
   ]
 }
